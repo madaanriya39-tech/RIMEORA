@@ -1,12 +1,11 @@
 import { useState } from "react"
 import rimeoraLogo from "@/imports/Black_White_Minimalist_Initials_Monogram_Jewelry_Logo.png"
-
-type Page = "home" | "shop" | "anti-tarnish" | "mystery-jars" | "new-arrivals" | "best-sellers" | "product" | "cart" | "wishlist" | "checkout" | "payment-success" | "payment-failed" | "login" | "register" | "forgot-password" | "account" | "orders" | "order-detail" | "about" | "jewellery-care" | "contact" | "faq" | "search"
+import type { Page } from "@/types";
 
 interface LayoutProps {
   children: React.ReactNode
   currentPage: Page
-  navigate: (page: Page) => void
+ navigate: (page: string) => void
   cartCount?: number
   wishlistCount?: number
 }
@@ -21,7 +20,7 @@ export default function Layout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
 
-  const navLinks: { label: string page: Page }[] = [
+  const navLinks: { label: string; page: Page }[] = [
     { label: "SHOP", page: "shop" },
     { label: "ANTI-TARNISH", page: "anti-tarnish" },
     { label: "MYSTERY JARS", page: "mystery-jars" },
@@ -49,7 +48,7 @@ export default function Layout({
     </span>
 
     <span className="mx-8">
-      ✦ FREE SHIPPING ABOVE ₹499
+      ✦ FREE SHIPPING ABOVE ₹599
     </span>
 
     <span className="mx-8">
@@ -66,7 +65,7 @@ export default function Layout({
     </span>
 
     <span className="mx-8">
-      ✦ FREE SHIPPING ABOVE ₹499
+      ✦ FREE SHIPPING ABOVE ₹599
     </span>
 
     <span className="mx-8">
@@ -460,20 +459,16 @@ export default function Layout({
             >
               FOLLOW
             </p>
-            <a
-              href="#"
-              className="block text-sm mb-2.5 opacity-60 hover:opacity-100 transition-opacity"
-              style={{ color: "#F7F1E8", fontFamily: "var(--font-sans)" }}
-            >
-              Instagram
-            </a>
-            <a
-              href="#"
-              className="block text-sm mb-2.5 opacity-60 hover:opacity-100 transition-opacity"
-              style={{ color: "#F7F1E8", fontFamily: "var(--font-sans)" }}
-            >
-              Pinterest
-            </a>
+           <a
+  href="https://www.instagram.com/rimeoraa/?hl=en"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="block text-sm mb-2.5 opacity-60 hover:opacity-100 transition-opacity"
+  style={{ color: "#F7F1E8", fontFamily: "var(--font-sans)" }}
+>
+  Instagram
+</a>
+           
           </div>
         </div>
 

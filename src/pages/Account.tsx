@@ -120,11 +120,12 @@ export function OrderDetailPage({ navigate }: AccountProps) {
       {/* Delivery */}
       <div className="border p-5" style={{ borderColor: "#E9DED0" }}>
         <p className="text-xs tracking-[0.2em] font-semibold mb-3" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>DELIVERY ADDRESS</p>
-        <p className="text-sm opacity-60" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-          Priya Sharma<br />
-          42, Green Park Extension, New Delhi — 110016<br />
-          Phone: +91 98765 43210
-        </p>
+        <p
+  className="text-sm opacity-60"
+  style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+>
+  Delivery address will be shown here.
+</p>
       </div>
     </div>
   );
@@ -132,7 +133,12 @@ export function OrderDetailPage({ navigate }: AccountProps) {
 
 export default function Account({ navigate }: AccountProps) {
   const [activeTab, setActiveTab] = useState("profile");
-
+  const [emailNotifications, setEmailNotifications] = useState(true);
+const [smsAlerts, setSmsAlerts] = useState(true);
+const [newsletter, setNewsletter] = useState(true);
+const customer = JSON.parse(
+  localStorage.getItem("rimeora_user") || "null"
+);
   const navItems = [
     { id: "profile", label: "Profile" },
     { id: "orders", label: "My Orders" },
@@ -155,11 +161,11 @@ export default function Account({ navigate }: AccountProps) {
           <div className="flex items-center gap-3 mb-6 pb-6 border-b" style={{ borderColor: "#E9DED0" }}>
             <div className="w-12 h-12 rounded-full flex items-center justify-center text-lg font-semibold"
               style={{ backgroundColor: "#E9DED0", color: "#B59663", fontFamily: "var(--font-serif)" }}>
-              P
+              {customer?.name?.charAt(0).toUpperCase() || "G"}
             </div>
             <div>
-              <p className="text-sm font-medium" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>Priya Sharma</p>
-              <p className="text-xs opacity-50" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>priya@email.com</p>
+              <p className="text-sm font-medium" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{customer?.name || "Guest"}</p>
+              <p className="text-xs opacity-50" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{customer?.email || ""}</p>
             </div>
           </div>
           <nav className="space-y-1">
@@ -179,7 +185,10 @@ export default function Account({ navigate }: AccountProps) {
               </button>
             ))}
             <button
-              onClick={() => navigate("login")}
+              onClick={() => {
+  localStorage.removeItem("rimeora_user");
+  navigate("login");
+}}
               className="w-full text-left px-3 py-2.5 text-sm opacity-50 hover:opacity-70"
               style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
             >
@@ -197,24 +206,239 @@ export default function Account({ navigate }: AccountProps) {
               </p>
               <div className="grid sm:grid-cols-2 gap-4">
                 {[
-                  { label: "FULL NAME", value: "Priya Sharma" },
-                  { label: "EMAIL", value: "priya@email.com" },
-                  { label: "PHONE", value: "+91 98765 43210" },
-                  { label: "MEMBER SINCE", value: "January 2026" },
-                ].map(({ label, value }) => (
+  { label: "FULL NAME", value: customer?.name || "Not available" },
+  { label: "EMAIL", value: customer?.email || "Not available" },
+  { label: "PHONE", value: customer?.phone || "Not available" },
+  { label: "MEMBER SINCE", value: customer?.memberSince || "Not available" },
+].map(({ label, value }) => (
                   <div key={label}>
                     <p className="text-[10px] tracking-[0.15em] opacity-50 mb-1" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{label}</p>
                     <p className="text-sm" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{value}</p>
                   </div>
                 ))}
               </div>
-              <button className="mt-6 px-6 py-2.5 text-xs tracking-[0.15em] border"
-                style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }}>
-                EDIT PROFILE
-              </button>
+              <button
+  onClick={() => setActiveTab("edit-profile")}
+  className="mt-6 px-6 py-2.5 text-xs tracking-[0.15em] border"
+  style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }}
+>
+  EDIT PROFILE
+</button>
             </div>
           )}
+{activeTab === "edit-profile" && (
+  <div className="border p-6" style={{ borderColor: "#E9DED0" }}>
+    <p
+      className="text-xs tracking-[0.2em] font-semibold mb-5"
+      style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+    >
+      EDIT PROFILE
+    </p>
 
+    <div className="space-y-4">
+      <div>
+        <label
+          className="block text-[10px] tracking-[0.15em] mb-1.5 opacity-60"
+          style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+        >
+          FULL NAME
+        </label>
+        <input
+          type="text"
+          defaultValue={customer?.name || ""}
+          id="edit-name"
+          className="w-full px-4 py-3 border bg-white text-sm focus:outline-none"
+          style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }}
+        />
+      </div>
+
+      <div>
+        <label
+          className="block text-[10px] tracking-[0.15em] mb-1.5 opacity-60"
+          style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+        >
+          PHONE
+        </label>
+        <input
+          type="tel"
+          defaultValue={customer?.phone || ""}
+          id="edit-phone"
+          className="w-full px-4 py-3 border bg-white text-sm focus:outline-none"
+          style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }}
+        />
+      </div>
+
+      <button
+        onClick={() => {
+          const name = (document.getElementById("edit-name") as HTMLInputElement).value;
+          const phone = (document.getElementById("edit-phone") as HTMLInputElement).value;
+
+          const updatedUser = {
+            ...customer,
+            name,
+            phone,
+          };
+
+          localStorage.setItem("rimeora_user", JSON.stringify(updatedUser));
+          window.location.reload();
+        }}
+        className="px-6 py-3 text-xs tracking-[0.15em] font-semibold"
+        style={{
+          backgroundColor: "#26221E",
+          color: "#F7F1E8",
+          fontFamily: "var(--font-sans)",
+        }}
+      >
+        SAVE CHANGES
+      </button>
+
+      <button
+        onClick={() => setActiveTab("profile")}
+        className="ml-3 px-6 py-3 text-xs tracking-[0.15em] border"
+        style={{
+          borderColor: "#E9DED0",
+          color: "#26221E",
+          fontFamily: "var(--font-sans)",
+        }}
+      >
+        CANCEL
+      </button>
+    </div>
+  </div>
+)}
+{activeTab === "add-address" && (
+  <div className="border p-6" style={{ borderColor: "#E9DED0" }}>
+    <p
+      className="text-xs tracking-[0.2em] font-semibold mb-5"
+      style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+    >
+      ADD NEW ADDRESS
+    </p>
+
+    <div className="space-y-4">
+
+      <input
+        id="address-name"
+        type="text"
+        placeholder="FULL NAME"
+        className="w-full px-4 py-3 border bg-white text-sm"
+        style={{ borderColor: "#E9DED0" }}
+      />
+
+      <input
+        id="address-phone"
+        type="tel"
+        placeholder="PHONE NUMBER"
+        className="w-full px-4 py-3 border bg-white text-sm"
+        style={{ borderColor: "#E9DED0" }}
+      />
+
+      <input
+        id="address-line"
+        type="text"
+        placeholder="ADDRESS"
+        className="w-full px-4 py-3 border bg-white text-sm"
+        style={{ borderColor: "#E9DED0" }}
+      />
+
+      <input
+        id="address-city"
+        type="text"
+        placeholder="CITY"
+        className="w-full px-4 py-3 border bg-white text-sm"
+        style={{ borderColor: "#E9DED0" }}
+      />
+
+      <input
+        id="address-state"
+        type="text"
+        placeholder="STATE"
+        className="w-full px-4 py-3 border bg-white text-sm"
+        style={{ borderColor: "#E9DED0" }}
+      />
+
+      <input
+        id="address-pin"
+        type="text"
+        placeholder="6-DIGIT PIN CODE"
+        className="w-full px-4 py-3 border bg-white text-sm"
+        style={{ borderColor: "#E9DED0" }}
+      />
+
+      <button
+        onClick={() => {
+  const name = (document.getElementById("address-name") as HTMLInputElement).value.trim();
+  const phone = (document.getElementById("address-phone") as HTMLInputElement).value.trim();
+  const address = (document.getElementById("address-line") as HTMLInputElement).value.trim();
+  const city = (document.getElementById("address-city") as HTMLInputElement).value.trim();
+  const state = (document.getElementById("address-state") as HTMLInputElement).value.trim();
+  const pin = (document.getElementById("address-pin") as HTMLInputElement).value.trim();
+
+  if (!name || !phone || !address || !city || !state || !pin) {
+    alert("Please fill all address details.");
+    return;
+  }
+
+  if (!/^\d{10}$/.test(phone)) {
+    alert("Please enter a valid 10-digit phone number.");
+    return;
+  }
+
+  if (!/^\d{6}$/.test(pin)) {
+    alert("Please enter a valid 6-digit PIN code.");
+    return;
+  }
+
+  const savedUser = localStorage.getItem("rimeora_user");
+
+  if (!savedUser) {
+    alert("Please login first.");
+    navigate("login");
+    return;
+  }
+
+  const user = JSON.parse(savedUser);
+
+  const updatedUser = {
+    ...user,
+    name,
+    phone,
+    address,
+    city,
+    state,
+    pin,
+  };
+
+  localStorage.setItem("rimeora_user", JSON.stringify(updatedUser));
+
+  alert("Address saved successfully!");
+  setActiveTab("addresses");
+}}
+        className="px-6 py-3 text-xs tracking-[0.15em] font-semibold"
+        style={{
+          backgroundColor: "#26221E",
+          color: "#F7F1E8",
+          fontFamily: "var(--font-sans)",
+        }}
+      >
+        SAVE ADDRESS
+      </button>
+
+      <button
+        onClick={() => setActiveTab("addresses")}
+        className="ml-3 px-6 py-3 text-xs tracking-[0.15em] border"
+        style={{
+          borderColor: "#E9DED0",
+          color: "#26221E",
+          fontFamily: "var(--font-sans)",
+        }}
+      >
+        CANCEL
+      </button>
+
+    </div>
+  </div>
+)}
           {activeTab === "addresses" && (
             <div>
               <div className="border p-5 mb-4" style={{ borderColor: "#E9DED0" }}>
@@ -223,13 +447,27 @@ export default function Account({ navigate }: AccountProps) {
                   <span className="text-[9px] px-2 py-0.5 bg-gold" style={{ backgroundColor: "#B59663", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}>DEFAULT</span>
                 </div>
                 <p className="text-sm opacity-60" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-                  42, Green Park Extension<br />New Delhi — 110016
-                </p>
+  {customer?.address ? (
+    <>
+      {customer.address}<br />
+      {customer.city}, {customer.state} — {customer.pin}
+    </>
+  ) : (
+    "No saved address"
+  )}
+</p>
               </div>
-              <button className="text-xs tracking-[0.15em] border px-5 py-2.5"
-                style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }}>
-                + ADD ADDRESS
-              </button>
+              <button
+  onClick={() => setActiveTab("add-address")}
+  className="text-xs tracking-[0.15em] border px-5 py-2.5"
+  style={{
+    borderColor: "#E9DED0",
+    color: "#26221E",
+    fontFamily: "var(--font-sans)",
+  }}
+>
+  + ADD NEW ADDRESS
+</button>
             </div>
           )}
 
@@ -249,9 +487,15 @@ export default function Account({ navigate }: AccountProps) {
                       <p className="text-sm font-medium" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{label}</p>
                       <p className="text-xs opacity-50" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{desc}</p>
                     </div>
-                    <div className="w-10 h-5 rounded-full relative cursor-pointer" style={{ backgroundColor: "#B59663" }}>
-                      <div className="absolute right-0.5 top-0.5 w-4 h-4 rounded-full bg-white" />
-                    </div>
+                    <div
+  className="w-10 h-5 rounded-full relative cursor-pointer transition-all"
+  style={{ backgroundColor: "#B59663" }}
+  onClick={(e) => {
+    e.currentTarget.classList.toggle("opacity-40");
+  }}
+>
+  <div className="absolute right-0.5 top-0.5 w-4 h-4 rounded-full bg-white" />
+</div>
                   </div>
                 ))}
               </div>

@@ -76,7 +76,28 @@ export default function Auth({ navigate, variant }: AuthProps) {
                   Forgot Password?
                 </button>
               </div>
-              <button onClick={() => navigate("account")}
+              <button
+  onClick={() => {
+  const savedUser = localStorage.getItem("rimeora_user");
+
+  if (!savedUser) {
+    alert("No account found. Please create an account first.");
+    return;
+  }
+  const user = JSON.parse(savedUser);
+
+  if (form.email.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
+    alert("Incorrect email address.");
+    return;
+  }
+
+  if (form.password !== user.password) {
+    alert("Incorrect password.");
+    return;
+  }
+
+  navigate("account");
+}}
                 className="w-full py-4 text-xs tracking-[0.25em] font-semibold mt-2 hover:opacity-80"
                 style={{ backgroundColor: "#26221E", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}>
                 LOGIN
@@ -101,7 +122,30 @@ export default function Auth({ navigate, variant }: AuthProps) {
                     style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }} />
                 </div>
               ))}
-              <button onClick={() => navigate("account")}
+              <button onClick={() => {
+  if (!form.name || !form.email || !form.phone || !form.password || !form.confirm) {
+    alert("Please fill all fields.");
+    return;
+  }
+
+  if (form.password !== form.confirm) {
+    alert("Passwords do not match.");
+    return;
+  }
+
+  const newUser = {
+    name: form.name,
+    email: form.email,
+    phone: form.phone,
+    password: form.password,
+    memberSince: new Date().toLocaleDateString("en-IN"),
+  };
+
+  localStorage.setItem("rimeora_user", JSON.stringify(newUser));
+
+  alert("Account created successfully!");
+  navigate("account");
+}}
                 className="w-full py-4 text-xs tracking-[0.25em] font-semibold mt-2 hover:opacity-80"
                 style={{ backgroundColor: "#26221E", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}>
                 CREATE ACCOUNT

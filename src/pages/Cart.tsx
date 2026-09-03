@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect,useState } from "react";
 
 type Page = string;
 interface CartProps {
@@ -6,34 +6,74 @@ interface CartProps {
   cartCount: number;
   updateCart: (delta: number) => void;
 }
-
-const initialItems = [
-  { id: 1, name: "Layered Chain Necklace", price: 799, qty: 1, img: "https://images.unsplash.com/photo-1680691051201-bc6c50e2d584?w=300&h=400&fit=crop&auto=format" },
-  { id: 2, name: "Celestial Drop Earrings", price: 649, qty: 2, img: "https://images.unsplash.com/photo-1722410180687-b05b50922362?w=300&h=400&fit=crop&auto=format" },
-];
+const initialItems: any[] = [];
 
 export default function Cart({ navigate, updateCart }: CartProps) {
-  const [items, setItems] = useState(initialItems);
+  const [items, setItems] = useState<any[]>(() => {
+  try {
+    return JSON.parse(localStorage.getItem("rimeora_cart") || "[]");
+  } catch {
+    return [];
+  }
+});
+useEffect(() => {
+  const updateCartItems = () => {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("rimeora_cart") || "[]"
+      );
+
+      setItems(saved);
+    } catch {
+      setItems([]);
+    }
+  };
+
+  window.addEventListener("cartUpdated", updateCartItems);
+
+  return () => {
+    window.removeEventListener("cartUpdated", updateCartItems);
+  };
+}, []);
   const [coupon, setCoupon] = useState("");
   const [discount, setDiscount] = useState(0);
 
   const updateQty = (id: number, delta: number) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, qty: Math.max(1, item.qty + delta) } : item
-      )
+  setItems((prev) => {
+    const updated = prev.map((item) =>
+      item.id === id
+        ? { ...item, qty: Math.max(1, item.qty + delta) }
+        : item
     );
-    updateCart(delta);
-  };
 
-  const removeItem = (id: number) => {
-    const item = items.find((i) => i.id === id);
-    if (item) updateCart(-item.qty);
-    setItems((prev) => prev.filter((i) => i.id !== id));
-  };
+    localStorage.setItem("rimeora_cart", JSON.stringify(updated));
+
+    return updated;
+  });
+
+  updateCart(delta);
+};
+
+ const removeItem = (id: number) => {
+  const item = items.find((i) => i.id === id);
+
+  if (item) {
+    updateCart(-item.qty);
+  }
+
+  setItems((prev) => {
+    const updated = prev.filter((i) => i.id !== id);
+
+    localStorage.setItem("rimeora_cart", JSON.stringify(updated));
+
+    window.dispatchEvent(new Event("cartUpdated"));
+
+    return updated;
+  });
+};
 
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const shipping = subtotal >= 999 ? 0 : 99;
+  const shipping = subtotal >= 599 ? 0 : 59;
   const total = subtotal + shipping - discount;
 
   const applyCoupon = () => {
@@ -158,7 +198,7 @@ export default function Cart({ navigate, updateCart }: CartProps) {
             </div>
             {shipping > 0 && (
               <p className="text-[10px] mb-5 opacity-50 text-center" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-                Add ₹{999 - subtotal} more for free shipping
+                Add ₹{599 - subtotal} more for free shipping
               </p>
             )}
             <button
@@ -181,3 +221,4 @@ export default function Cart({ navigate, updateCart }: CartProps) {
     </div>
   );
 }
+[[[]]]

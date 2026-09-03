@@ -109,16 +109,95 @@ export default function Checkout({ navigate }: CheckoutProps) {
   const [step, setStep] = useState<"contact" | "address" | "payment">("contact");
   const [form, setForm] = useState({ name: "", email: "", phone: "", address: "", city: "", state: "", pin: "" });
   const [payMethod, setPayMethod] = useState("upi");
-
+const [paymentDetails, setPaymentDetails] = useState({
+  upi: "",
+  cardNumber: "",
+  expiry: "",
+  cvv: "",
+});
   const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
+const continueToAddress = () => {
+  if (!form.name || !form.email || !form.phone) {
+    alert("Please fill all contact details.");
+    return;
+  }
 
-  const orderItems = [
-    { name: "Layered Chain Necklace", price: 799, qty: 1 },
-    { name: "Celestial Drop Earrings", price: 649, qty: 2 },
-  ];
+  if (!/^[6-9]\d{9}$/.test(form.phone)) {
+    alert("Please enter a valid 10-digit phone number.");
+    return;
+  }
+
+  setStep("address");
+};
+const continueToPayment = () => {
+  if (!form.address || !form.city || !form.state || !form.pin) {
+    alert("Please fill all delivery address details.");
+    return;
+  }
+
+  if (!/^\d{6}$/.test(form.pin)) {
+    alert("Please enter a valid 6-digit PIN code.");
+    return;
+  }
+
+  setStep("payment");
+};
+const handlePayment = () => {
+  if (payMethod === "upi" && !paymentDetails.upi) {
+    alert("Please enter your UPI ID.");
+    return;
+  }
+
+  if (
+    payMethod === "card" &&
+    (!paymentDetails.cardNumber ||
+      !paymentDetails.expiry ||
+      !paymentDetails.cvv)
+  ) {
+    alert("Please fill all card details.");
+    return;
+  }
+const existingOrders = JSON.parse(
+  localStorage.getItem("rimeora_orders") || "[]"
+);
+
+const newOrder = {
+  id: `#RIM-${Date.now()}`,
+  date: new Date().toLocaleDateString("en-IN"),
+  customer: {
+    name: form.name,
+    email: form.email,
+    phone: form.phone,
+    address: form.address,
+    city: form.city,
+    state: form.state,
+    pin: form.pin,
+  },
+  items: orderItems,
+  subtotal,
+  shipping,
+  total,
+  paymentMethod: payMethod,
+  paymentStatus: payMethod === "cod" ? "Pending" : "Paid",
+  deliveryStatus: "Processing",
+  costPrice: 0,
+  profit: 0,
+  margin: 0,
+};
+
+localStorage.setItem(
+  "rimeora_orders",
+  JSON.stringify([...existingOrders, newOrder])
+);
+  navigate("payment-success");
+};
+window.dispatchEvent(new Event("ordersUpdated"));
+  const orderItems: { name: string; price: number; qty: number }[] = JSON.parse(
+  localStorage.getItem("rimeora_cart") || "[]"
+);
   const subtotal = orderItems.reduce((s, i) => s + i.price * i.qty, 0);
-  const shipping = subtotal >= 999 ? 0 : 99;
+  const shipping = subtotal >= 599 ? 0 : 59;
   const total = subtotal + shipping;
 
   return (
@@ -178,7 +257,7 @@ export default function Checkout({ navigate }: CheckoutProps) {
                   ))}
                 </div>
                 <button
-                  onClick={() => setStep("address")}
+                  onClick={continueToAddress}
                   className="mt-6 w-full py-4 text-xs tracking-[0.2em] font-semibold"
                   style={{ backgroundColor: "#26221E", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}
                 >
@@ -215,7 +294,7 @@ export default function Checkout({ navigate }: CheckoutProps) {
                     style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }}>
                     BACK
                   </button>
-                  <button onClick={() => setStep("payment")} className="flex-1 py-4 text-xs tracking-[0.2em] font-semibold"
+                  <button onClick={continueToPayment} className="flex-1 py-4 text-xs tracking-[0.2em] font-semibold"
                     style={{ backgroundColor: "#26221E", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}>
                     CONTINUE TO PAYMENT
                   </button>
@@ -230,8 +309,6 @@ export default function Checkout({ navigate }: CheckoutProps) {
                   {[
                     { id: "upi", label: "UPI / GPay / PhonePe" },
                     { id: "card", label: "Credit / Debit Card" },
-                    { id: "cod", label: "Cash on Delivery" },
-                    { id: "netbanking", label: "Net Banking" },
                   ].map((m) => (
                     <label key={m.id} className="flex items-center gap-3 p-4 border cursor-pointer transition-all"
                       style={{ borderColor: payMethod === m.id ? "#B59663" : "#E9DED0", backgroundColor: "transparent" }}>
@@ -245,6 +322,85 @@ export default function Checkout({ navigate }: CheckoutProps) {
                     </label>
                   ))}
                 </div>
+                {payMethod === "upi" && (
+  <div className="mb-5">
+    <label
+      className="block text-[10px] tracking-[0.15em] mb-1.5 opacity-60"
+      style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+    >
+      UPI ID
+    </label>
+
+    <input
+      type="text"
+      placeholder="example@upi"
+      value={paymentDetails.upi}
+      onChange={(e) =>
+        setPaymentDetails((prev) => ({
+          ...prev,
+          upi: e.target.value,
+        }))
+      }
+      className="w-full px-4 py-3 border bg-transparent text-sm focus:outline-none"
+      style={{
+        borderColor: "#E9DED0",
+        color: "#26221E",
+        fontFamily: "var(--font-sans)",
+      }}
+    />
+  </div>
+)}
+{payMethod === "card" && (
+  <div className="space-y-4 mb-5">
+    <div>
+      <label className="block text-[10px] tracking-[0.15em] mb-1.5 opacity-60">
+        CARD NUMBER
+      </label>
+      <input
+        type="text"
+        placeholder="1234 5678 9012 3456"
+        value={paymentDetails.cardNumber}
+        onChange={(e) =>
+          setPaymentDetails((prev) => ({
+            ...prev,
+            cardNumber: e.target.value,
+          }))
+        }
+        className="w-full px-4 py-3 border bg-transparent text-sm focus:outline-none"
+        style={{ borderColor: "#E9DED0", color: "#26221E" }}
+      />
+    </div>
+    <div className="grid grid-cols-2 gap-4">
+      <input
+        type="text"
+        placeholder="MM/YY"
+        value={paymentDetails.expiry}
+        onChange={(e) =>
+          setPaymentDetails((prev) => ({
+            ...prev,
+            expiry: e.target.value,
+          }))
+        }
+        className="w-full px-4 py-3 border bg-transparent text-sm focus:outline-none"
+        style={{ borderColor: "#E9DED0", color: "#26221E" }}
+      />
+
+      <input
+        type="password"
+        placeholder="CVV"
+        value={paymentDetails.cvv}
+        onChange={(e) =>
+          setPaymentDetails((prev) => ({
+            ...prev,
+            cvv: e.target.value,
+          }))
+        }
+        className="w-full px-4 py-3 border bg-transparent text-sm focus:outline-none"
+        style={{ borderColor: "#E9DED0", color: "#26221E" }}
+      />
+    </div>
+  </div>
+)}
                 <p className="text-[10px] opacity-40 mb-5 flex items-center gap-1" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
                   🔒 Your payment is secured with SSL encryption.
                 </p>
@@ -253,7 +409,7 @@ export default function Checkout({ navigate }: CheckoutProps) {
                     style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }}>
                     BACK
                   </button>
-                  <button onClick={() => navigate("payment-success")} className="flex-1 py-4 text-xs tracking-[0.2em] font-semibold"
+                  <button onClick={handlePayment} className="flex-1 py-4 text-xs tracking-[0.2em] font-semibold"
                     style={{ backgroundColor: "#B59663", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}>
                     PAY SECURELY ₹{total.toLocaleString("en-IN")}
                   </button>

@@ -71,10 +71,10 @@ export default function Info({ navigate, variant }: InfoProps) {
             </div>
             <div className="relative overflow-hidden" style={{ backgroundColor: "#E9DED0", aspectRatio: "4/5" }}>
               <img
-                src="https://images.unsplash.com/photo-1694062045776-f48d9b6de57e?w=700&h=900&fit=crop&auto=format"
-                alt="RIMEORA jewellery lifestyle"
-                className="w-full h-full object-cover"
-              />
+  src="/about/riya.jpg"
+  alt="RIMEORA"
+  className="w-full h-full object-cover"
+/>
             </div>
           </div>
 

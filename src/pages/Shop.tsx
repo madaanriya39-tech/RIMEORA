@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ProductCard from "@/components/ProductCard";
 
 type Page = string;
@@ -9,109 +9,387 @@ interface ShopProps {
   variant?: "all" | "anti-tarnish" | "new-arrivals" | "best-sellers";
 }
 
-const allProducts = [
-  { id: 1, name: "Layered Chain Necklace", price: 799, originalPrice: 1299, cat: "necklaces", isNew: false, isBest: true, img: "https://images.unsplash.com/photo-1680691051201-bc6c50e2d584?w=600&h=800&fit=crop&auto=format" },
-  { id: 2, name: "Celestial Drop Earrings", price: 649, originalPrice: 999, cat: "earrings", isNew: true, isBest: true, img: "https://images.unsplash.com/photo-1722410180687-b05b50922362?w=600&h=800&fit=crop&auto=format" },
-  { id: 3, name: "Stackable Ring Set", price: 549, originalPrice: 799, cat: "rings", isNew: false, isBest: true, img: "https://images.unsplash.com/photo-1655255114527-d0a834d9a774?w=600&h=800&fit=crop&auto=format" },
-  { id: 4, name: "Herringbone Bracelet", price: 899, originalPrice: 1499, cat: "bracelets", isNew: true, isBest: true, img: "https://images.unsplash.com/photo-1721807644561-9efcabee5c42?w=600&h=800&fit=crop&auto=format" },
-  { id: 5, name: "Luna Pendant Necklace", price: 949, originalPrice: undefined, cat: "necklaces", isNew: true, isBest: false, img: "https://images.unsplash.com/photo-1682823544433-aae34df4e3da?w=600&h=800&fit=crop&auto=format" },
-  { id: 6, name: "Arc Hoop Earrings", price: 599, originalPrice: undefined, cat: "earrings", isNew: true, isBest: false, img: "https://images.unsplash.com/photo-1722410180644-5955f83ec8b1?w=600&h=800&fit=crop&auto=format" },
-  { id: 7, name: "Twisted Bangle", price: 749, originalPrice: undefined, cat: "bracelets", isNew: true, isBest: false, img: "https://images.unsplash.com/photo-1694062045776-f48d9b6de57e?w=600&h=800&fit=crop&auto=format" },
-  { id: 8, name: "Pearl Cluster Ring", price: 699, originalPrice: undefined, cat: "rings", isNew: true, isBest: false, img: "https://images.unsplash.com/photo-1722410180670-b6d5a2e704fa?w=600&h=800&fit=crop&auto=format" },
-  { id: 9, name: "Dainty Star Necklace", price: 549, originalPrice: 799, cat: "necklaces", isNew: false, isBest: false, img: "https://images.unsplash.com/photo-1722410180687-b05b50922362?w=600&h=800&fit=crop&auto=format" },
-  { id: 10, name: "Geometric Stud Earrings", price: 399, originalPrice: 599, cat: "earrings", isNew: false, isBest: false, img: "https://images.unsplash.com/photo-1680691051201-bc6c50e2d584?w=600&h=800&fit=crop&auto=format" },
-  { id: 11, name: "Minimal Band Ring", price: 349, originalPrice: undefined, cat: "rings", isNew: false, isBest: false, img: "https://images.unsplash.com/photo-1655255114527-d0a834d9a774?w=600&h=800&fit=crop&auto=format" },
-  { id: 12, name: "Charm Anklet", price: 449, originalPrice: 649, cat: "bracelets", isNew: false, isBest: false, img: "https://images.unsplash.com/photo-1721807644561-9efcabee5c42?w=600&h=800&fit=crop&auto=format" },
-];
-
+interface Product {
+  id: number;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  original_price?: number;
+  image: string;
+  category?: string;
+  cat?: string;
+  badge?: string;
+  isNew?: boolean;
+  is_new?: boolean;
+  isBest?: boolean;
+  is_best?: boolean;
+  stock?: number;
+  description?: string;
+}
 const headingMap = {
-  all: { title: "Shop All", sub: "ALL JEWELLERY" },
-  "anti-tarnish": { title: "Anti-Tarnish Collection", sub: "ANTI-TARNISH" },
-  "new-arrivals": { title: "New Arrivals", sub: "FRESH DROPS" },
-  "best-sellers": { title: "Best Sellers", sub: "MOST LOVED" },
+  all: {
+    title: "Shop All",
+    sub: "ALL JEWELLERY",
+  },
+  "anti-tarnish": {
+    title: "Anti-Tarnish Collection",
+    sub: "ANTI-TARNISH",
+  },
+  "new-arrivals": {
+    title: "New Arrivals",
+    sub: "FRESH DROPS",
+  },
+  "best-sellers": {
+    title: "Best Sellers",
+    sub: "MOST LOVED",
+  },
 };
 
-export default function Shop({ navigate, addToCart, variant = "all" }: ShopProps) {
+export default function Shop({
+  navigate,
+  addToCart,
+  variant = "all",
+}: ShopProps) {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const [sort, setSort] = useState("featured");
   const [activeCategory, setActiveCategory] = useState("all");
-  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  let filtered = allProducts;
-  if (variant === "new-arrivals") filtered = allProducts.filter((p) => p.isNew);
-  if (variant === "best-sellers") filtered = allProducts.filter((p) => p.isBest);
-  if (activeCategory !== "all") filtered = filtered.filter((p) => p.cat === activeCategory);
-  if (sort === "low-high") filtered = [...filtered].sort((a, b) => a.price - b.price);
-  if (sort === "high-low") filtered = [...filtered].sort((a, b) => b.price - a.price);
+let filteredProducts = [...products];
+if (variant === "new-arrivals") {
+  filteredProducts = filteredProducts.filter(
+    (p) => p.isNew === true
+  );
+}
 
-  const { title, sub } = headingMap[variant];
+if (variant === "best-sellers") {
+  filteredProducts = filteredProducts.filter(
+    (p) => p.isBest === true
+  );
+}
+if (activeCategory !== "all") {
+  filteredProducts = filteredProducts.filter(
+    (p) =>
+      (p.category ?? p.cat ?? "").toLowerCase() === activeCategory
+  );
+}
+
+if (sort === "low-high") {
+  filteredProducts = [...filteredProducts].sort(
+    (a, b) => Number(a.price) - Number(b.price)
+  );
+}
+
+if (sort === "high-low") {
+  filteredProducts = [...filteredProducts].sort(
+    (a, b) => Number(b.price) - Number(a.price)
+  );
+}
+ useEffect(() => {
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch(
+        "http://127.0.0.1:8000/api/products/"
+      );
+
+      if (!response.ok) {
+        throw new Error(`API Error: ${response.status}`);
+      }
+
+      
+const data = await response.json();
+
+const formattedProducts: Product[] = data.map((p: any) => ({
+  id: Number(p.id),
+  name: p.name,
+  price: Number(p.price),
+
+  originalPrice:
+    p.original_price != null
+      ? Number(p.original_price)
+      : p.originalPrice != null
+        ? Number(p.originalPrice)
+        : undefined,
+
+  original_price:
+    p.original_price != null
+      ? Number(p.original_price)
+      : p.originalPrice != null
+        ? Number(p.originalPrice)
+        : undefined,
+
+  image: p.image
+    ? p.image.startsWith("http")
+      ? p.image
+      : `http://127.0.0.1:8000${p.image}`
+    : "",
+
+  cat: (p.category ?? "").toLowerCase(),
+
+  badge: p.badge ?? "",
+
+  isNew: p.is_new ?? p.isNew ?? false,
+
+  isBest: p.is_best ?? p.isBest ?? false,
+
+  stock: Number(p.stock ?? 0),
+
+  description: p.description ?? "",
+}));
+
+setProducts(formattedProducts);
+
+      console.log("PRODUCTS FROM DJANGO:", formattedProducts);
+
+      setProducts(formattedProducts);
+
+    } catch (err) {
+      console.error("Product API Error:", err);
+      setError("Unable to load products.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchProducts();
+}, []);
+
+  
+
+// New Arrivals
+if (variant === "new-arrivals") {
+  filteredProducts = filteredProducts.filter(
+    (p) => p.isNew === true
+  );
+}
+
+// Best Sellers
+if (variant === "best-sellers") {
+  filteredProducts = filteredProducts.filter(
+    (p) => p.isBest === true
+  );
+}
+
+// Anti-Tarnish
+if (variant === "anti-tarnish") {
+  filteredProducts = filteredProducts.filter(
+    (p) => p.badge?.toLowerCase() === "anti-tarnish"
+  );
+}
+
+// Category filter
+if (activeCategory !== "all") {
+  filteredProducts = filteredProducts.filter(
+    (p) => p.cat === activeCategory
+  );
+}
+
+// Sorting
+if (sort === "low-high") {
+  filteredProducts.sort(
+    (a, b) => Number(a.price) - Number(b.price)
+  );
+}
+
+if (sort === "high-low") {
+  filteredProducts.sort(
+    (a, b) => Number(b.price) - Number(a.price)
+  );
+}
+
+const { title, sub } = headingMap[variant];
 
   return (
     <div>
-      {/* Header */}
-      <div className="text-center py-14 border-b" style={{ borderColor: "#E9DED0" }}>
-        <p className="text-xs tracking-[0.3em] mb-2" style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}>{sub}</p>
-        <h1 className="text-4xl lg:text-5xl" style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}>{title}</h1>
-        <p className="text-sm mt-3 opacity-50" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-          {filtered.length} pieces
+      {/* HEADER */}
+      <div
+        className="text-center py-14 border-b"
+        style={{ borderColor: "#E9DED0" }}
+      >
+        <p
+          className="text-xs tracking-[0.3em] mb-2"
+          style={{
+            color: "#B59663",
+            fontFamily: "var(--font-sans)",
+          }}
+        >
+          {sub}
+        </p>
+
+        <h1
+          className="text-4xl lg:text-5xl"
+          style={{
+            fontFamily: "var(--font-serif)",
+            color: "#26221E",
+          }}
+        >
+          {title}
+        </h1>
+
+        <p
+          className="text-sm mt-3 opacity-50"
+          style={{
+            color: "#26221E",
+            fontFamily: "var(--font-sans)",
+          }}
+        >
+          {loading
+            ? "Loading..."
+            : `${filteredProducts.length} pieces`}
         </p>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10">
-        {/* Filters bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          {/* Category filters */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {["all", "necklaces", "earrings", "rings", "bracelets"].map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className="px-4 py-1.5 text-[10px] tracking-[0.15em] font-medium border transition-all"
+        {/* LOADING */}
+        {loading && (
+          <div className="text-center py-20">
+            <p
+              className="text-lg opacity-50"
+              style={{
+                fontFamily: "var(--font-serif)",
+                color: "#26221E",
+              }}
+            >
+              Loading jewellery...
+            </p>
+          </div>
+        )}
+
+        {/* ERROR */}
+        {!loading && error && (
+          <div className="text-center py-20">
+            <p
+              className="text-lg"
+              style={{
+                fontFamily: "var(--font-serif)",
+                color: "#26221E",
+              }}
+            >
+              {error}
+            </p>
+
+            <p
+              className="text-xs mt-3 opacity-50"
+              style={{
+                fontFamily: "var(--font-sans)",
+                color: "#26221E",
+              }}
+            >
+              Make sure Django server is running.
+            </p>
+          </div>
+        )}
+
+        {/* PRODUCTS */}
+        {!loading && !error && (
+          <>
+            {/* FILTERS */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+              <div className="flex items-center gap-2 flex-wrap">
+                {[
+                  "all",
+                  "watches",
+                  "necklaces",
+                  "earrings",
+                  "rings",
+                  "bracelets",
+                ].map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setActiveCategory(cat)}
+                    className="px-4 py-1.5 text-[10px] tracking-[0.15em] font-medium border transition-all"
+                    style={{
+                      borderColor:
+                        activeCategory === cat
+                          ? "#26221E"
+                          : "#E9DED0",
+
+                      backgroundColor:
+                        activeCategory === cat
+                          ? "#26221E"
+                          : "transparent",
+
+                      color:
+                        activeCategory === cat
+                          ? "#F7F1E8"
+                          : "#26221E",
+
+                      fontFamily: "var(--font-sans)",
+                    }}
+                  >
+                    {cat.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+
+              {/* SORT */}
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                className="px-3 py-2 text-xs border bg-transparent focus:outline-none"
                 style={{
-                  borderColor: activeCategory === cat ? "#26221E" : "#E9DED0",
-                  backgroundColor: activeCategory === cat ? "#26221E" : "transparent",
-                  color: activeCategory === cat ? "#F7F1E8" : "#26221E",
+                  borderColor: "#E9DED0",
+                  color: "#26221E",
                   fontFamily: "var(--font-sans)",
                 }}
               >
-                {cat.toUpperCase()}
-              </button>
-            ))}
-          </div>
-          {/* Sort */}
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="px-3 py-2 text-xs border bg-transparent focus:outline-none"
-            style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }}
-          >
-            <option value="featured">Sort: Featured</option>
-            <option value="newest">Newest</option>
-            <option value="low-high">Price: Low to High</option>
-            <option value="high-low">Price: High to Low</option>
-          </select>
-        </div>
+                <option value="featured">
+                  Sort: Featured
+                </option>
 
-        {/* Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6">
-          {filtered.map((p) => (
-            <ProductCard
-              key={p.id}
-              name={p.name}
-              price={p.price}
-              originalPrice={p.originalPrice}
-              image={p.img}
-              badge="ANTI-TARNISH"
-              isNew={p.isNew}
-              onAddToCart={addToCart}
-              onNavigate={() => navigate("product")}
-            />
-          ))}
-        </div>
+                <option value="newest">
+                  Newest
+                </option>
 
-        {filtered.length === 0 && (
-          <div className="text-center py-20">
-            <p className="text-lg opacity-40" style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}>No pieces found.</p>
-          </div>
+                <option value="low-high">
+                  Price: Low to High
+                </option>
+
+                <option value="high-low">
+                  Price: High to Low
+                </option>
+              </select>
+            </div>
+
+            {/* PRODUCT GRID */}
+            {filteredProducts.length > 0 ? (
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6">
+                {filteredProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    id={product.id}
+                    name={product.name}
+                    price={Number(product.price)}
+                    originalPrice={Number(
+  product.originalPrice ?? product.original_price ?? 0
+)}
+                    image={product.image}
+                    badge={product.badge}
+                    isNew={product.isNew}
+                    onAddToCart={addToCart}
+                  onNavigate={() => navigate(`product-${product.id}`)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-20">
+                <p
+                  className="text-lg opacity-40"
+                  style={{
+                    fontFamily: "var(--font-serif)",
+                    color: "#26221E",
+                  }}
+                >
+                  No pieces found.
+                </p>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

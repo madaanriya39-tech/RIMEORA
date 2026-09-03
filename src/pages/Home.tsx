@@ -1,55 +1,48 @@
+import { products } from "@/pages/public/products";
 import ProductCard from "@/components/ProductCard";
-
 type Page = string;
 
 interface HomeProps {
   navigate: (page: Page) => void;
-  addToCart: () => void;
+ addToCart: (product?: any) => void;
 }
-
-const products = [
-  {
-    id: 1, name: "Layered Chain Necklace", price: 799, originalPrice: 1299,
-    image: "https://images.unsplash.com/photo-1680691051201-bc6c50e2d584?w=600&h=800&fit=crop&auto=format",
-    badge: "ANTI-TARNISH",
-  },
-  {
-    id: 2, name: "Celestial Drop Earrings", price: 649, originalPrice: 999,
-    image: "https://images.unsplash.com/photo-1722410180687-b05b50922362?w=600&h=800&fit=crop&auto=format",
-    badge: "ANTI-TARNISH", isNew: true,
-  },
-  {
-    id: 3, name: "Stackable Ring Set", price: 549, originalPrice: 799,
-    image: "https://images.unsplash.com/photo-1655255114527-d0a834d9a774?w=600&h=800&fit=crop&auto=format",
-    badge: "ANTI-TARNISH",
-  },
-  {
-    id: 4, name: "Herringbone Bracelet", price: 899, originalPrice: 1499,
-    image: "https://images.unsplash.com/photo-1721807644561-9efcabee5c42?w=600&h=800&fit=crop&auto=format",
-    badge: "ANTI-TARNISH", isNew: true,
-  },
-];
 
 const newArrivals = [
   {
-    id: 5, name: "Luna Pendant Necklace", price: 949, isNew: true,
-    image: "https://images.unsplash.com/photo-1682823544433-aae34df4e3da?w=600&h=800&fit=crop&auto=format",
-    badge: "ANTI-TARNISH",
+    id: 2,
+    name: "Green Snake Watch",
+    price: 699,
+    originalPrice: 1500,
+    isNew: true,
+    image: "/products/green-snake-watch.png",
+    badge: "NEW",
   },
   {
-    id: 6, name: "Arc Hoop Earrings", price: 599, isNew: true,
-    image: "https://images.unsplash.com/photo-1722410180644-5955f83ec8b1?w=600&h=800&fit=crop&auto=format",
-    badge: "ANTI-TARNISH",
+    id: 3,
+    name: "Pink Tulip Handchain Bracelet",
+    price: 299,
+    originalPrice: 500,
+    isNew: true,
+    image: "/products/pink-tulip_handchain-bracelet.png",
+    badge: "NEW",
   },
   {
-    id: 7, name: "Twisted Bangle", price: 749, isNew: true,
-    image: "https://images.unsplash.com/photo-1694062045776-f48d9b6de57e?w=600&h=800&fit=crop&auto=format",
-    badge: "ANTI-TARNISH",
+    id: 4,
+    name: "Textured Gold Hand Cuff",
+    price: 279,
+    originalPrice: 400,
+    isNew: true,
+    image: "/products/textured-gold-hand-cuff.png",
+    badge: "NEW",
   },
   {
-    id: 8, name: "Pearl Cluster Ring", price: 699, isNew: true,
-    image: "https://images.unsplash.com/photo-1722410180670-b6d5a2e704fa?w=600&h=800&fit=crop&auto=format",
-    badge: "ANTI-TARNISH",
+    id: 5,
+    name: "Heart Pendant Necklace",
+    price: 249,
+    originalPrice: 499,
+    isNew: true,
+    image: "/products/heart-pendant-necklace.png",
+    badge: "NEW",
   },
 ];
 
@@ -61,48 +54,75 @@ export default function Home({ navigate, addToCart }: HomeProps) {
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
-            backgroundImage: "url('https://images.unsplash.com/photo-1553843807-abcd02401fea?w=1800&h=1200&fit=crop&auto=format')",
+           backgroundImage: "url('/website-banner.jpg')",
             backgroundColor: "#E9DED0",
           }}
         />
         <div className="absolute inset-0" style={{ background: "linear-gradient(to right, rgba(247,241,232,0.92) 45%, rgba(247,241,232,0.4) 100%)" }} />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 lg:px-16 py-20">
-          <p className="text-xs tracking-[0.35em] mb-5 font-medium" style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}>
-            RIMEORA FINE JEWELLERY
-          </p>
-          <h1
-            className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl leading-[1.05] mb-6 max-w-lg"
-            style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}
-          >
-            EVERYDAY<br />
-            <em>ELEGANCE,</em><br />
-            MADE TO LAST.
-          </h1>
-          <p className="text-sm lg:text-base max-w-sm mb-10 leading-relaxed opacity-70"
-            style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-            Anti-tarnish jewellery designed for everyday moments, effortless styling and lasting shine.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              onClick={() => navigate("shop")}
-              className="px-8 py-3.5 text-xs tracking-[0.2em] font-semibold transition-opacity hover:opacity-80"
-              style={{ backgroundColor: "#26221E", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}
-            >
-              SHOP JEWELLERY
-            </button>
-            <button
-              onClick={() => navigate("mystery-jars")}
-              className="px-8 py-3.5 text-xs tracking-[0.2em] font-semibold border transition-all hover:bg-charcoal hover:text-ivory"
-              style={{ borderColor: "#26221E", color: "#26221E", fontFamily: "var(--font-sans)", backgroundColor: "transparent" }}
-              onMouseEnter={(e) => { (e.target as HTMLButtonElement).style.backgroundColor = "#26221E"; (e.target as HTMLButtonElement).style.color = "#F7F1E8"; }}
-              onMouseLeave={(e) => { (e.target as HTMLButtonElement).style.backgroundColor = "transparent"; (e.target as HTMLButtonElement).style.color = "#26221E"; }}
-            >
-              DISCOVER MYSTERY JARS
-            </button>
-          </div>
+         <p
+  className="text-xs tracking-[0.35em] mb-5 font-medium"
+  style={{
+    color: "#B59663",
+    fontFamily: "var(--font-sans)",
+  }}
+>
+  RIMEORA FINE JEWELLERY
+</p>
+
+<h1
+  className="text-4xl lg:text-6xl leading-[1.05] mb-6 max-w-lg"
+  style={{
+    fontFamily: "var(--font-serif)",
+    color: "#26221E",
+  }}
+>
+  EVERYDAY
+  <br />
+  <em>ELEGANCE,</em>
+  <br />
+  MADE TO LAST.
+</h1>
+
+<p
+  className="text-sm lg:text-base max-w-sm mb-10 leading-relaxed opacity-70"
+  style={{
+    color: "#26221E",
+    fontFamily: "var(--font-sans)",
+  }}
+>
+  Anti-tarnish jewellery designed for everyday moments, effortless styling
+  and lasting shine.
+</p>
+
+<div className="flex flex-col sm:flex-row gap-3">
+  <button
+    onClick={() => navigate("shop")}
+    className="px-8 py-3.5 text-xs tracking-[0.2em] font-semibold transition-opacity hover:opacity-80"
+    style={{
+      backgroundColor: "#26221E",
+      color: "#F7F1E8",
+      fontFamily: "var(--font-sans)",
+    }}
+  >
+    SHOP JEWELLERY
+  </button>
+
+  <button
+    onClick={() => navigate("mystery-jars")}
+    className="px-8 py-3.5 text-xs tracking-[0.2em] font-semibold border"
+    style={{
+      borderColor: "#26221E",
+      color: "#26221E",
+      fontFamily: "var(--font-sans)",
+      backgroundColor: "transparent",
+    }}
+  >
+    DISCOVER MYSTERY JARS
+  </button>
+</div>
         </div>
       </section>
-
       {/* Shop by Category */}
 <section
   className="py-16 lg:py-20 px-4 sm:px-8"
@@ -135,32 +155,32 @@ export default function Home({ navigate, addToCart }: HomeProps) {
 
     {/* Category Cards */}
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-5">
-      {[
-        {
-          label: "NECKLACES",
-          img: "https://images.unsplash.com/photo-1680691051201-bc6c50e2d584?w=600&h=720&fit=crop&auto=format",
-        },
-        {
-          label: "WATCHES",
-          img: "https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=600&h=720&fit=crop&auto=format",
-        },
-        {
-          label: "BRACELETS",
-          img: "https://images.unsplash.com/photo-1721807644561-9efcabee5c42?w=600&h=720&fit=crop&auto=format",
-        },
-        {
-          label: "EARRINGS",
-          img: "https://images.unsplash.com/photo-1722410180687-b05b50922362?w=600&h=720&fit=crop&auto=format",
-        },
-        {
-          label: "RINGS",
-          img: "https://images.unsplash.com/photo-1655255114527-d0a834d9a774?w=600&h=720&fit=crop&auto=format",
-        },
-        {
-          label: "MYSTERY JARS",
-          img: "https://images.unsplash.com/photo-1682823544433-aae34df4e3da?w=600&h=720&fit=crop&auto=format",
-        },
-      ].map((cat) => (
+     {[
+  {
+    label: "NECKLACES",
+    img: "/products/heart-pendant-necklace.png",
+  },
+  {
+    label: "WATCHES",
+    img: "/products/white-snake-watch.png",
+  },
+  {
+  label: "BRACELETS",
+  img: "/products/textured-gold-hand-cuff.png",
+},
+  {
+    label: "EARRINGS",
+    img: "https://images.unsplash.com/photo-1722410180687-b05b50922362?w=600&h=720&fit=crop&auto=format",
+  },
+  {
+    label: "RINGS",
+    img: "https://images.unsplash.com/photo-1655255114527-d0a834d9a774?w=600&h=720&fit=crop&auto=format",
+  },
+  {
+    label: "MYSTERY JARS",
+    img: "https://images.unsplash.com/photo-1682823544433-aae34df4e3da?w=600&h=720&fit=crop&auto=format",
+  },
+].map((cat) => (
         <button
           key={cat.label}
           onClick={() =>
@@ -287,13 +307,17 @@ export default function Home({ navigate, addToCart }: HomeProps) {
           {products.map((p) => (
             <ProductCard
               key={p.id}
+              id={p.id}
               name={p.name}
-              price={p.price}
-              originalPrice={p.originalPrice}
+              price={Number(p.price)}
+              originalPrice={Number(
+                p.originalPrice ?? p.originalPrice ?? 0
+              )}
               image={p.image}
               badge={p.badge}
+              isNew={p.isNew}
               onAddToCart={addToCart}
-              onNavigate={() => navigate("product")}
+              onNavigate={() => navigate(`product-${p.id}`)}
             />
           ))}
         </div>
@@ -420,15 +444,16 @@ export default function Home({ navigate, addToCart }: HomeProps) {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
             {newArrivals.map((p) => (
               <ProductCard
-                key={p.id}
-                name={p.name}
-                price={p.price}
-                image={p.image}
-                badge={p.badge}
-                isNew={p.isNew}
-                onAddToCart={addToCart}
-                onNavigate={() => navigate("product")}
-              />
+  key={p.id}
+  id={p.id}
+  name={p.name}
+  price={p.price}
+  image={p.image}
+  badge={p.badge}
+  isNew={p.isNew}
+  onAddToCart={addToCart}
+  onNavigate={() => navigate(`product-${p.id}`)}
+/>
             ))}
           </div>
         </div>
