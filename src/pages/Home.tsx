@@ -1,5 +1,6 @@
 import { products } from "@/pages/public/products";
 import ProductCard from "@/components/ProductCard";
+import faceImage from "../imports/face.jpeg";
 type Page = string;
 
 interface HomeProps {
@@ -390,11 +391,11 @@ export default function Home({ navigate, addToCart }: HomeProps) {
             className="relative overflow-hidden"
             style={{ aspectRatio: "4/5", backgroundColor: "#E9DED0" }}
           >
-            <img
-              src="https://images.unsplash.com/photo-1694062045776-f48d9b6de57e?w=900&h=1100&fit=crop&auto=format"
-              alt="Woman wearing RIMEORA jewellery"
-              className="w-full h-full object-cover"
-            />
+           <img
+  src={faceImage}
+  alt="Woman wearing RIMEORA jewellery"
+  className="w-full h-full object-cover"
+/>
           </div>
           <div className="lg:pl-8">
             <p className="text-xs tracking-[0.3em] mb-4" style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}>

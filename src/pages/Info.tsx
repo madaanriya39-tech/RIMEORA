@@ -1,5 +1,5 @@
 import { useState } from "react";
-
+import riyaImage from "../imports/riya.jpeg";
 type Page = string;
 interface InfoProps {
   navigate: (page: Page) => void;
@@ -70,8 +70,8 @@ export default function Info({ navigate, variant }: InfoProps) {
               </p>
             </div>
             <div className="relative overflow-hidden" style={{ backgroundColor: "#E9DED0", aspectRatio: "4/5" }}>
-              <img
-  src="/about/riya.jpg"
+            <img
+  src={riyaImage}
   alt="RIMEORA"
   className="w-full h-full object-cover"
 />
