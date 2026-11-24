@@ -1,21 +1,45 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiUrl } from "@/lib/api";
+
+interface Customer {
+  name: string;
+  email: string;
+  phone: string;
+  memberSince?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  pin?: string;
+}
 
 type Page = string;
 interface AccountProps {
   navigate: (page: Page) => void;
 }
 
-const orders = [
-  { id: "#RIM-240817-4892", date: "20 Aug 2026", items: "Layered Chain Necklace, Celestial Drop Earrings", total: 1547, payment: "Paid", status: "Shipped" },
-  { id: "#RIM-240712-3341", date: "12 Jul 2026", items: "Stackable Ring Set", total: 549, payment: "Paid", status: "Delivered" },
-  { id: "#RIM-240630-2218", date: "30 Jun 2026", items: "Classic Mystery Jar", total: 999, payment: "Paid", status: "Delivered" },
-];
-
 const statusColors: Record<string, string> = {
   Pending: "#F59E0B", Paid: "#B59663", Processing: "#6366F1", Shipped: "#3B82F6", Delivered: "#10B981", Cancelled: "#EF4444",
 };
 
 export function OrdersPage({ navigate }: AccountProps) {
+  const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch(apiUrl("/api/orders/mine/"), { credentials: "include" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to load orders.");
+        setOrders(result.orders);
+      })
+      .catch((loadError) => {
+        console.error("Unable to load customer orders:", loadError);
+        setError(loadError instanceof Error ? loadError.message : "Unable to load orders.");
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-8 py-12">
       <div className="mb-8">
@@ -23,11 +47,20 @@ export function OrdersPage({ navigate }: AccountProps) {
         <h1 className="text-4xl" style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}>My Orders</h1>
       </div>
 
-      <div className="space-y-4">
+      {loading ? (
+        <p className="text-sm opacity-60">Loading your orders…</p>
+      ) : error ? (
+        <p role="alert" className="text-sm text-red-700">{error}</p>
+      ) : orders.length === 0 ? (
+        <p className="text-sm opacity-60">You have no orders yet.</p>
+      ) : <div className="space-y-4">
         {orders.map((order) => (
           <button
             key={order.id}
-            onClick={() => navigate("order-detail")}
+            onClick={() => {
+              sessionStorage.setItem("rimeora_order_id", String(order.id));
+              navigate("order-detail");
+            }}
             className="w-full border p-5 text-left hover:border-gold transition-colors"
             style={{ borderColor: "#E9DED0" }}
             onMouseEnter={(e) => (e.currentTarget.style.borderColor = "#B59663")}
@@ -35,85 +68,105 @@ export function OrdersPage({ navigate }: AccountProps) {
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold mb-0.5" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{order.id}</p>
-                <p className="text-xs opacity-50 mb-2" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{order.date}</p>
-                <p className="text-xs opacity-70 max-w-xs" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{order.items}</p>
+                <p className="text-sm font-semibold mb-0.5" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{order.order_number}</p>
+                <p className="text-xs opacity-50 mb-2" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{new Date(order.created_at).toLocaleDateString("en-IN")}</p>
+                <p className="text-xs opacity-70 max-w-xs" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{order.items.map((item: any) => item.name).join(", ")}</p>
               </div>
               <div className="text-right">
-                <p className="text-sm font-semibold mb-1" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>₹{order.total.toLocaleString("en-IN")}</p>
+                <p className="text-sm font-semibold mb-1" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>₹{Number(order.total_amount).toLocaleString("en-IN")}</p>
                 <span className="text-[10px] font-medium px-2 py-0.5 mr-2"
-                  style={{ backgroundColor: `${statusColors[order.payment]}20`, color: statusColors[order.payment], fontFamily: "var(--font-sans)" }}>
-                  {order.payment}
+                  style={{ backgroundColor: `${statusColors[order.payment_status === "PAID" ? "Paid" : "Pending"]}20`, color: statusColors[order.payment_status === "PAID" ? "Paid" : "Pending"], fontFamily: "var(--font-sans)" }}>
+                  {order.payment_status === "PAID" ? "Paid" : "Payment due"}
                 </span>
                 <span className="text-[10px] font-medium px-2 py-0.5"
-                  style={{ backgroundColor: `${statusColors[order.status]}20`, color: statusColors[order.status], fontFamily: "var(--font-sans)" }}>
-                  {order.status}
+                  style={{ backgroundColor: `${statusColors[order.status.toLowerCase().replace(/(^|_)([a-z])/g, (_: string, __: string, letter: string) => letter.toUpperCase())] || "#6366F1"}20`, color: statusColors[order.status.toLowerCase().replace(/(^|_)([a-z])/g, (_: string, __: string, letter: string) => letter.toUpperCase())] || "#6366F1", fontFamily: "var(--font-sans)" }}>
+                  {order.status.split("_").join(" ")}
                 </span>
               </div>
             </div>
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
 
 export function OrderDetailPage({ navigate }: AccountProps) {
-  const order = orders[0];
+  const [order, setOrder] = useState<any>(null);
+  const [error, setError] = useState("");
+  const orderId = sessionStorage.getItem("rimeora_order_id");
+
+  useEffect(() => {
+    if (!orderId) {
+      setError("Order not found.");
+      return;
+    }
+
+    fetch(apiUrl(`/api/orders/mine/${orderId}/`), { credentials: "include" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to load order.");
+        setOrder(result.order);
+      })
+      .catch((loadError) => {
+        console.error("Unable to load order details:", loadError);
+        setError(loadError instanceof Error ? loadError.message : "Unable to load order.");
+      });
+  }, [orderId]);
+
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-8 py-12">
       <button onClick={() => navigate("orders")} className="flex items-center gap-2 text-xs opacity-50 hover:opacity-70 mb-6"
         style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
         ← Back to Orders
       </button>
+      {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : !order ? <p className="text-sm opacity-60">Loading order…</p> : <>
       <div className="mb-8">
         <p className="text-xs tracking-[0.3em] mb-2" style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}>ORDER DETAILS</p>
-        <h1 className="text-3xl" style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}>{order.id}</h1>
-        <p className="text-sm opacity-50 mt-1" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{order.date}</p>
+        <h1 className="text-3xl" style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}>{order.order_number}</h1>
+        <p className="text-sm opacity-50 mt-1" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{new Date(order.created_at).toLocaleDateString("en-IN")}</p>
       </div>
 
       {/* Status timeline */}
       <div className="border p-5 mb-6" style={{ borderColor: "#E9DED0" }}>
         <p className="text-xs tracking-[0.2em] font-semibold mb-4" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>ORDER STATUS</p>
         <div className="flex items-center gap-0">
-          {["Ordered", "Confirmed", "Processing", "Shipped", "Delivered"].map((s, i) => (
+          {["Confirmed", "Processing", "Shipped", "Delivered"].map((s, i) => {
+            const statusOrder = ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"];
+            const activeIndex = statusOrder.indexOf(order.status);
+            const complete = i <= activeIndex;
+            return (
             <div key={s} className="flex items-center">
               <div className="flex flex-col items-center">
                 <div className="w-6 h-6 rounded-full flex items-center justify-center"
-                  style={{ backgroundColor: i <= 3 ? "#B59663" : "#E9DED0" }}>
-                  {i <= 3 && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="#F7F1E8" strokeWidth="1.5" strokeLinecap="round" /></svg>}
+                  style={{ backgroundColor: complete ? "#B59663" : "#E9DED0" }}>
+                  {complete && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="#F7F1E8" strokeWidth="1.5" strokeLinecap="round" /></svg>}
                 </div>
-                <p className="text-[9px] mt-1 text-center w-14" style={{ color: "#26221E", fontFamily: "var(--font-sans)", opacity: i <= 3 ? 0.8 : 0.3 }}>{s}</p>
+                <p className="text-[9px] mt-1 text-center w-14" style={{ color: "#26221E", fontFamily: "var(--font-sans)", opacity: complete ? 0.8 : 0.3 }}>{s}</p>
               </div>
-              {i < 4 && <div className="flex-1 h-px w-8 mx-1 -mt-5" style={{ backgroundColor: i < 3 ? "#B59663" : "#E9DED0" }} />}
+              {i < 3 && <div className="flex-1 h-px w-8 mx-1 -mt-5" style={{ backgroundColor: i < activeIndex ? "#B59663" : "#E9DED0" }} />}
             </div>
-          ))}
+          )})}
         </div>
       </div>
 
       {/* Items */}
       <div className="border p-5 mb-4" style={{ borderColor: "#E9DED0" }}>
         <p className="text-xs tracking-[0.2em] font-semibold mb-4" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>ITEMS</p>
-        {[
-          { name: "Layered Chain Necklace", price: 799, qty: 1, img: "https://images.unsplash.com/photo-1680691051201-bc6c50e2d584?w=200&h=250&fit=crop&auto=format" },
-          { name: "Celestial Drop Earrings", price: 649, qty: 2, img: "https://images.unsplash.com/photo-1722410180687-b05b50922362?w=200&h=250&fit=crop&auto=format" },
-        ].map((item) => (
+        {order.items.map((item: any) => (
           <div key={item.name} className="flex items-center gap-4 mb-4">
-            <div className="w-16 h-20 overflow-hidden flex-shrink-0" style={{ backgroundColor: "#E9DED0" }}>
-              <img src={item.img} alt={item.name} className="w-full h-full object-cover" />
-            </div>
             <div className="flex-1">
               <p className="text-sm font-medium" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{item.name}</p>
-              <p className="text-xs opacity-50" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>Qty: {item.qty}</p>
+              <p className="text-xs opacity-50" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>Qty: {item.quantity}</p>
             </div>
             <p className="text-sm font-semibold" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-              ₹{(item.price * item.qty).toLocaleString("en-IN")}
+              ₹{(item.price * item.quantity).toLocaleString("en-IN")}
             </p>
           </div>
         ))}
         <div className="border-t pt-4 flex justify-between font-semibold text-sm" style={{ borderColor: "#E9DED0" }}>
           <span style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>Total</span>
-          <span style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>₹{order.total.toLocaleString("en-IN")}</span>
+          <span style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>₹{Number(order.total_amount).toLocaleString("en-IN")}</span>
         </div>
       </div>
 
@@ -124,9 +177,10 @@ export function OrderDetailPage({ navigate }: AccountProps) {
   className="text-sm opacity-60"
   style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
 >
-  Delivery address will be shown here.
+  {order.address}, {order.city}, {order.state} {order.pin}
 </p>
       </div>
+      </>}
     </div>
   );
 }
@@ -136,9 +190,61 @@ export default function Account({ navigate }: AccountProps) {
   const [emailNotifications, setEmailNotifications] = useState(true);
 const [smsAlerts, setSmsAlerts] = useState(true);
 const [newsletter, setNewsletter] = useState(true);
-const customer = JSON.parse(
-  localStorage.getItem("rimeora_user") || "null"
-);
+const [customer, setCustomer] = useState<Customer | null>(null);
+const [profileLoading, setProfileLoading] = useState(true);
+const [logoutError, setLogoutError] = useState("");
+const [profileError, setProfileError] = useState("");
+const [profileSaving, setProfileSaving] = useState(false);
+
+useEffect(() => {
+  let cancelled = false;
+
+  const loadProfile = async () => {
+    try {
+      const response = await fetch(
+        apiUrl("/api/accounts/me/"),
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      );
+
+      if (response.status === 401) {
+        navigate("login");
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(`Profile request failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (data.success && data.user && !cancelled) {
+        setCustomer((previous) => ({
+          ...previous,
+          ...data.user,
+          memberSince: previous?.memberSince,
+          address: previous?.address,
+          city: previous?.city,
+          state: previous?.state,
+          pin: previous?.pin,
+        }));
+      }
+    } catch (error) {
+      console.error("Account profile load error:", error);
+    } finally {
+      if (!cancelled) {
+        setProfileLoading(false);
+      }
+    }
+  };
+
+  loadProfile();
+
+  return () => {
+    cancelled = true;
+  };
+}, [navigate]);
   const navItems = [
     { id: "profile", label: "Profile" },
     { id: "orders", label: "My Orders" },
@@ -146,6 +252,95 @@ const customer = JSON.parse(
     { id: "addresses", label: "Saved Addresses" },
     { id: "settings", label: "Account Settings" },
   ];
+
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      const csrfResponse = await fetch(apiUrl("/api/accounts/csrf/"), {
+        credentials: "include",
+      });
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to start secure sign out.");
+      }
+      const { csrfToken } = await csrfResponse.json();
+      const response = await fetch(apiUrl("/api/accounts/logout/"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-CSRFToken": csrfToken },
+      });
+      if (!response.ok) {
+        throw new Error("Unable to sign out. Please try again.");
+      }
+      sessionStorage.removeItem("rimeora_checkout_details");
+      navigate("login");
+    } catch (error) {
+      console.error("Sign out failed:", error);
+      setLogoutError(
+        error instanceof Error ? error.message : "Unable to sign out.",
+      );
+    }
+  };
+
+  const saveProfile = async (
+    updates: Pick<Customer, "name" | "phone"> &
+      Partial<Pick<Customer, "address" | "city" | "state" | "pin">>,
+  ) => {
+    setProfileSaving(true);
+    setProfileError("");
+    try {
+      const csrfResponse = await fetch(apiUrl("/api/accounts/csrf/"), {
+        credentials: "include",
+      });
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to start a secure profile update.");
+      }
+      const { csrfToken } = await csrfResponse.json();
+      const response = await fetch(apiUrl("/api/accounts/me/"), {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken,
+        },
+        body: JSON.stringify(updates),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to save your profile.");
+      }
+      setCustomer((previous) => ({
+        ...previous,
+        ...result.user,
+      }));
+      setActiveTab("profile");
+    } catch (error) {
+      console.error("Profile update failed:", error);
+      setProfileError(
+        error instanceof Error ? error.message : "Unable to save your profile.",
+      );
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const saveAddress = () => {
+    const name = (document.getElementById("address-name") as HTMLInputElement).value.trim();
+    const phone = (document.getElementById("address-phone") as HTMLInputElement).value.trim();
+    const address = (document.getElementById("address-line") as HTMLInputElement).value.trim();
+    const city = (document.getElementById("address-city") as HTMLInputElement).value.trim();
+    const state = (document.getElementById("address-state") as HTMLInputElement).value.trim();
+    const pin = (document.getElementById("address-pin") as HTMLInputElement).value.trim();
+
+    if (!name || !phone || !address || !city || !state || !pin) {
+      setProfileError("Please fill all address details.");
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(phone) || !/^\d{6}$/.test(pin)) {
+      setProfileError("Enter a valid 10-digit phone number and 6-digit PIN code.");
+      return;
+    }
+    void saveProfile({ name, phone, address, city, state, pin });
+  };
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-8 py-12">
@@ -185,15 +380,17 @@ const customer = JSON.parse(
               </button>
             ))}
             <button
-              onClick={() => {
-  localStorage.removeItem("rimeora_user");
-  navigate("login");
-}}
+              onClick={() => void handleLogout()}
               className="w-full text-left px-3 py-2.5 text-sm opacity-50 hover:opacity-70"
               style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
             >
               Logout
             </button>
+            {logoutError && (
+              <p role="alert" className="px-3 text-xs text-red-700">
+                {logoutError}
+              </p>
+            )}
           </nav>
         </div>
 
@@ -203,6 +400,16 @@ const customer = JSON.parse(
             <div className="border p-6" style={{ borderColor: "#E9DED0" }}>
               <p className="text-xs tracking-[0.2em] font-semibold mb-5" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
                 PROFILE INFORMATION
+
+{profileLoading && (
+  <span
+    className="block text-sm mb-4"
+    style={{ color: "#5A4A3D" }}
+  >
+    Loading your profile...
+  </span>
+)}
+
               </p>
               <div className="grid sm:grid-cols-2 gap-4">
                 {[
@@ -270,18 +477,15 @@ const customer = JSON.parse(
 
       <button
         onClick={() => {
-          const name = (document.getElementById("edit-name") as HTMLInputElement).value;
-          const phone = (document.getElementById("edit-phone") as HTMLInputElement).value;
-
-          const updatedUser = {
-            ...customer,
-            name,
-            phone,
-          };
-
-          localStorage.setItem("rimeora_user", JSON.stringify(updatedUser));
-          window.location.reload();
+          const name = (document.getElementById("edit-name") as HTMLInputElement).value.trim();
+          const phone = (document.getElementById("edit-phone") as HTMLInputElement).value.trim();
+          if (!name || !/^[6-9]\d{9}$/.test(phone)) {
+            setProfileError("Enter your name and a valid 10-digit phone number.");
+            return;
+          }
+          void saveProfile({ name, phone });
         }}
+        disabled={profileSaving}
         className="px-6 py-3 text-xs tracking-[0.15em] font-semibold"
         style={{
           backgroundColor: "#26221E",
@@ -289,8 +493,9 @@ const customer = JSON.parse(
           fontFamily: "var(--font-sans)",
         }}
       >
-        SAVE CHANGES
+        {profileSaving ? "SAVING..." : "SAVE CHANGES"}
       </button>
+      {profileError && <p role="alert" className="mt-4 text-sm text-red-700">{profileError}</p>}
 
       <button
         onClick={() => setActiveTab("profile")}
@@ -366,54 +571,8 @@ const customer = JSON.parse(
       />
 
       <button
-        onClick={() => {
-  const name = (document.getElementById("address-name") as HTMLInputElement).value.trim();
-  const phone = (document.getElementById("address-phone") as HTMLInputElement).value.trim();
-  const address = (document.getElementById("address-line") as HTMLInputElement).value.trim();
-  const city = (document.getElementById("address-city") as HTMLInputElement).value.trim();
-  const state = (document.getElementById("address-state") as HTMLInputElement).value.trim();
-  const pin = (document.getElementById("address-pin") as HTMLInputElement).value.trim();
-
-  if (!name || !phone || !address || !city || !state || !pin) {
-    alert("Please fill all address details.");
-    return;
-  }
-
-  if (!/^\d{10}$/.test(phone)) {
-    alert("Please enter a valid 10-digit phone number.");
-    return;
-  }
-
-  if (!/^\d{6}$/.test(pin)) {
-    alert("Please enter a valid 6-digit PIN code.");
-    return;
-  }
-
-  const savedUser = localStorage.getItem("rimeora_user");
-
-  if (!savedUser) {
-    alert("Please login first.");
-    navigate("login");
-    return;
-  }
-
-  const user = JSON.parse(savedUser);
-
-  const updatedUser = {
-    ...user,
-    name,
-    phone,
-    address,
-    city,
-    state,
-    pin,
-  };
-
-  localStorage.setItem("rimeora_user", JSON.stringify(updatedUser));
-
-  alert("Address saved successfully!");
-  setActiveTab("addresses");
-}}
+        onClick={saveAddress}
+        disabled={profileSaving}
         className="px-6 py-3 text-xs tracking-[0.15em] font-semibold"
         style={{
           backgroundColor: "#26221E",
@@ -421,8 +580,9 @@ const customer = JSON.parse(
           fontFamily: "var(--font-sans)",
         }}
       >
-        SAVE ADDRESS
+        {profileSaving ? "SAVING..." : "SAVE ADDRESS"}
       </button>
+      {profileError && <p role="alert" className="mt-4 text-sm text-red-700">{profileError}</p>}
 
       <button
         onClick={() => setActiveTab("addresses")}

@@ -1,5 +1,4 @@
-import { exists } from "fs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export interface Product {
   id: number;
@@ -11,7 +10,7 @@ export interface Product {
   badge?: string;
   isNew?: boolean;
   isBest?: boolean;
-  stock?: number;
+  stock: number;
   description?: string;
 }
 
@@ -23,8 +22,11 @@ interface ProductCardProps {
   image: string;
   badge?: string;
   isNew?: boolean;
+  stock: number;
  onAddToCart?: (product: Product) => void;
   onNavigate?: () => void;
+  toggleWishlist?: (product: Product) => Promise<boolean>;
+  isWishlisted?: boolean;
 }
 
 export default function ProductCard({
@@ -34,106 +36,58 @@ export default function ProductCard({
   originalPrice,
   image,
   badge,
-  isNew,
-  onAddToCart,
-  onNavigate,
+ isNew,
+stock,
+onAddToCart,
+onNavigate,
+ toggleWishlist,
+ isWishlisted = false,
 }: ProductCardProps) {
-  const toggleWishlist = () => {
-  const saved = JSON.parse(
-    localStorage.getItem("rimeora_wishlist") || "[]"
-  );
+const handleWishlist = async (e: React.MouseEvent) => {
+  e.stopPropagation();
 
-const exists = saved.some((item: Product) => item.id === id);
+  if (!toggleWishlist) return;
 
-  let updated;
+  await toggleWishlist({
+    id,
+    name,
+    price,
+    originalPrice,
+    image,
+    cat: "",
+    badge,
+    isNew,
+    stock,
+  });
 
-  if (exists) {
-    updated = saved.filter((item: Product) => item.id !== id);
-    setWishlisted(false);
-  } else {
-    updated = [
-      ...saved,
-      {
-        id,
-        name,
-        price,
-        originalPrice,
-        img: image,
-      },
-    ];
-    setWishlisted(true);
-  }
-
-  localStorage.setItem(
-    "rimeora_wishlist",
-    JSON.stringify(updated)
-  );
-
-  window.dispatchEvent(new Event("wishlistUpdated"));
 };
-const [wishlisted, setWishlisted] = useState(() => {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem("rimeora_wishlist") || "[]"
-    );
-    return saved.some((item: any) => item.id === id);
-  } catch {
-    return false;
-  }
-});
   const [added, setAdded] = useState(false);
   const discount = originalPrice
     ? Math.round((1 - price / originalPrice) * 100)
     : 0;
 
-  const handleAdd = (e: React.MouseEvent) => {
-    e.stopPropagation();
-const savedCart = JSON.parse(
-  localStorage.getItem("rimeora_cart") || "[]"
-);
+ const handleAdd = (e: React.MouseEvent) => {
+  e.stopPropagation();
 
-const existing = savedCart.find((item: any) => item.id === id);
+  if (stock <= 0) return;
 
-let updatedCart;
+  onAddToCart?.({
+    id,
+    name,
+    price,
+    originalPrice,
+    image,
+    cat: "",
+    stock,
+  });
 
-if (existing) {
-  updatedCart = savedCart.map((item: any) =>
-    item.id === id
-      ? { ...item, qty: item.qty + 1 }
-      : item
-  );
-} else {
-  updatedCart = [
-    ...savedCart,
-    {
-      id,
-      name,
-      price,
-      originalPrice,
-      img: image,
-      qty: 1,
-    },
-  ];
-}
+  setAdded(true);
 
-localStorage.setItem(
-  "rimeora_cart",
-  JSON.stringify(updatedCart)
-);
-    onAddToCart?.({
-        id,
-       name,
-       price,
-       originalPrice,
-       image,
-       cat: "",});
+  setTimeout(() => {
+    setAdded(false);
+  }, 1500);
+};
 
-    setAdded(true);
-
-    setTimeout(() => {
-      setAdded(false);
-    }, 1500);
-  };
 
   return (
     <div className="group cursor-pointer" onClick={onNavigate}>
@@ -197,17 +151,14 @@ localStorage.setItem(
         {/* Wishlist */}
         <button
           className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-          onClick={(e) => {
-  e.stopPropagation();
-  toggleWishlist();
-}}
-          aria-label="Add to wishlist"
+          onClick={(event) => void handleWishlist(event)}
+          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
         >
           <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
             <path
               d="M9 15.5C9 15.5 2 10.5 2 5.5C2 3.5 3.5 2 5.5 2C7 2 8.2 2.8 9 4C9.8 2.8 11 2 12.5 2C14.5 2 16 3.5 16 5.5C16 10.5 9 15.5 9 15.5Z"
-              fill={wishlisted ? "#B59663" : "none"}
-              stroke={wishlisted ? "#B59663" : "#26221E"}
+              fill={isWishlisted ? "#B59663" : "none"}
+              stroke={isWishlisted ? "#B59663" : "#26221E"}
               strokeWidth="1.5"
             />
           </svg>
@@ -221,9 +172,10 @@ localStorage.setItem(
             color: "#F7F1E8",
             fontFamily: "var(--font-sans)",
           }}
-          onClick={handleAdd}
+         onClick={handleAdd}
+disabled={stock <= 0}
         >
-          {added ? "✓ ADDED" : "ADD TO BAG"}
+          {stock <= 0 ? "OUT OF STOCK" : added ? "✓ ADDED" : "ADD TO BAG"}
         </button>
       </div>
 
@@ -262,7 +214,17 @@ localStorage.setItem(
             </span>
           )}
         </div>
-
+{stock <= 0 && (
+  <p
+    className="text-[10px] tracking-wider mt-1 font-semibold"
+    style={{
+      color: "#26221E",
+      fontFamily: "var(--font-sans)",
+    }}
+  >
+    OUT OF STOCK
+  </p>
+)}
         <p
           className="text-[10px] tracking-wider mt-1"
           style={{

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import ProductCard from "@/components/ProductCard";
+import { apiUrl, mediaUrl } from "@/lib/api";
 
 interface ProductProps {
   navigate: (page: string) => void;
   addToCart: (product?: any) => void;
+  toggleWishlist: (product: any) => Promise<boolean>;
   productId: number | null;
 }
 
@@ -17,7 +19,7 @@ interface ProductData {
   badge?: string;
   is_new?: boolean;
   is_best?: boolean;
-  stock?: number;
+  stock: number;
   description?: string;
 }
 
@@ -31,6 +33,7 @@ const tabs = [
 export default function Product({
   navigate,
   addToCart,
+  toggleWishlist,
   productId,
 }: ProductProps) {
   const [product, setProduct] = useState<ProductData | null>(null);
@@ -54,9 +57,7 @@ export default function Product({
         setLoading(true);
         setError("");
 
-        const response = await fetch(
-          `http://127.0.0.1:8000/api/products/${productId}/`
-        );
+        const response = await fetch(apiUrl(`/api/products/${productId}/`));
 
         if (!response.ok) {
           throw new Error(`API Error: ${response.status}`);
@@ -72,9 +73,7 @@ export default function Product({
             data.original_price != null
               ? Number(data.original_price)
               : null,
-          image: data.image?.startsWith("http")
-            ? data.image
-            : `http://127.0.0.1:8000${data.image}`,
+          image: data.image ? mediaUrl(data.image) : "",
           category: data.category ?? "",
           badge: data.badge ?? "",
           is_new: data.is_new ?? false,
@@ -93,17 +92,52 @@ export default function Product({
     fetchProduct();
   }, [productId]);
 
- const handleAdd = () => {
-  if (!product) return;
+const handleAdd = () => {
+  if (!product || product.stock <= 0) return;
+
+  addToCart({
+    ...product,
+    originalPrice: product.original_price ?? undefined,
+    image: product.image,
+    quantity: qty,
+  });
 
   setAdded(true);
-  addToCart(product);
 
   setTimeout(() => {
     setAdded(false);
   }, 1500);
 };
 
+useEffect(() => {
+  const checkWishlist = async () => {
+    if (!product) return;
+
+    try {
+      const response = await fetch(apiUrl("/api/accounts/wishlist/"), {
+          credentials: "include",
+        });
+
+      if (!response.ok) {
+        setWishlisted(false);
+        return;
+      }
+
+      const data = await response.json();
+
+      const exists = (data.items || []).some(
+        (item: any) => Number(item.id) === Number(product.id)
+      );
+
+      setWishlisted(exists);
+    } catch (error) {
+      console.error("Wishlist check error:", error);
+      setWishlisted(false);
+    }
+  };
+
+  checkWishlist();
+}, [product]);
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 text-center">
@@ -337,13 +371,17 @@ export default function Product({
                 {qty}
               </span>
 
-              <button
-                className="w-10 h-10 flex items-center justify-center text-lg"
-                onClick={() => setQty(qty + 1)}
-                style={{ color: "#26221E" }}
-              >
-                +
-              </button>
+             <button
+  className="w-10 h-10 flex items-center justify-center text-lg disabled:opacity-30"
+  onClick={() =>
+    setQty(Math.min(product.stock, qty + 1))
+  }
+  disabled={!product || product.stock <= 0 || qty >= product.stock}
+  style={{ color: "#26221E" }}
+>
+  +
+</button>
+
             </div>
           </div>
 
@@ -363,10 +401,18 @@ export default function Product({
             </button>
 
             <button
-              onClick={() => {
-                addToCart();
-                navigate("checkout");
-              }}
+             onClick={() => {
+  if (!product || product.stock <= 0) return;
+
+  addToCart({
+    ...product,
+    originalPrice: product.original_price ?? undefined,
+    image: product.image,
+    quantity: qty,
+  });
+
+  navigate("checkout");
+}}
               className="w-full py-4 text-xs tracking-[0.25em] font-semibold border"
               style={{
                 borderColor: "#B59663",
@@ -379,7 +425,10 @@ export default function Product({
             </button>
 
             <button
-              onClick={() => setWishlisted(!wishlisted)}
+              onClick={async () => {
+  if (!product) return;
+  setWishlisted(await toggleWishlist(product));
+}}
               className="w-full py-3 text-xs tracking-[0.15em] flex items-center justify-center gap-2"
               style={{
                 color: "#26221E",
@@ -401,7 +450,7 @@ export default function Product({
             {[
               { icon: "✦", label: "ANTI-TARNISH\nGUARANTEED" },
               { icon: "◈", label: "FREE SHIPPING\nABOVE ₹999" },
-              { icon: "↩", label: "7-DAY\nRETURNS" },
+              { icon: "↩", label: "NO RETURNS" },
             ].map((b) => (
               <div key={b.label}>
                 <p
@@ -529,7 +578,7 @@ export default function Product({
                 3–5 business days.
               </p>
 
-              
+
             </div>
           )}
         </div>

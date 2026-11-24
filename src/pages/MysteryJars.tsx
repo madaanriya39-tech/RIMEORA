@@ -1,14 +1,81 @@
+import { useEffect, useState } from "react";
+import ProductCard, { type Product } from "@/components/ProductCard";
+import { apiUrl, mediaUrl } from "@/lib/api";
+
 type Page = string;
 
 interface MysteryJarsProps {
   navigate: (page: Page) => void;
   addToCart: (product?: any) => void;
+  toggleWishlist?: (product: Product) => Promise<boolean>;
+  wishlistIds?: number[];
+}
+
+interface MysteryJar {
+  id: number;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  image: string;
+  badge?: string;
+  isNew: boolean;
+  stock: number;
 }
 
 export default function MysteryJars({
   navigate,
   addToCart,
+  toggleWishlist,
+  wishlistIds = [],
 }: MysteryJarsProps) {
+  const [jars, setJars] = useState<MysteryJar[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchMysteryJars = async () => {
+      try {
+        const response = await fetch(apiUrl("/api/products/"));
+        if (!response.ok) {
+          throw new Error(`Product API returned ${response.status}`);
+        }
+
+        const products = await response.json();
+        setJars(
+          products
+            .filter((product: { category?: string; name?: string }) =>
+              [product.category, product.name].some((value) => {
+                const normalized = (value ?? "")
+                  .toLowerCase()
+                  .replace(/[^a-z]/g, "");
+                return normalized.includes("mystery") && normalized.includes("jar");
+              }),
+            )
+            .map((product: Record<string, unknown>) => ({
+              id: Number(product.id),
+              name: String(product.name ?? ""),
+              price: Number(product.price),
+              originalPrice:
+                product.original_price != null
+                  ? Number(product.original_price)
+                  : undefined,
+              image: product.image ? mediaUrl(String(product.image)) : "",
+              badge: product.badge ? String(product.badge) : "",
+              isNew: Boolean(product.is_new),
+              stock: Number(product.stock ?? 0),
+            })),
+        );
+      } catch (fetchError) {
+        console.error("Mystery Jar products could not be loaded:", fetchError);
+        setError("We couldn't load the Mystery Jars. Please try again later.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchMysteryJars();
+  }, []);
+
   return (
     <div>
       {/* Hero */}
@@ -61,6 +128,56 @@ export default function MysteryJars({
         </div>
       </section>
 
+      {/* Mystery Jar products */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-8 py-20">
+        <div className="text-center mb-12">
+          <p
+            className="text-xs tracking-[0.35em] mb-4"
+            style={{
+              color: "#B59663",
+              fontFamily: "var(--font-sans)",
+            }}
+          >
+            MYSTERY JEWELLERY JAR
+          </p>
+
+          <h2
+            className="text-4xl lg:text-5xl"
+            style={{
+              fontFamily: "var(--font-serif)",
+              color: "#26221E",
+            }}
+          >
+            Choose Your Jar
+          </h2>
+        </div>
+
+        {loading ? (
+          <p className="text-center text-sm opacity-60">Loading Mystery Jars...</p>
+        ) : error ? (
+          <p role="alert" className="text-center text-sm text-red-700">
+            {error}
+          </p>
+        ) : jars.length ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            {jars.map((jar) => (
+              <ProductCard
+                key={jar.id}
+                {...jar}
+                onAddToCart={addToCart}
+                onNavigate={() => navigate(`product-${jar.id}`)}
+                toggleWishlist={toggleWishlist}
+                isWishlisted={wishlistIds.includes(jar.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-center text-sm opacity-60">
+            No Mystery Jars are available right now.
+          </p>
+        )}
+      </section>
+
       {/* How it works */}
       <section
         className="py-16 px-4"
@@ -92,7 +209,7 @@ export default function MysteryJars({
               {
                 step: "01",
                 title: "CHOOSE YOUR JAR",
-                desc: "Pick from Mini, Classic, or Luxe based on how much sparkle you want.",
+                desc: "Choose the Giant or Little Version based on how much sparkle you want.",
               },
               {
                 step: "02",
@@ -138,41 +255,6 @@ export default function MysteryJars({
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* Coming Soon */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-8 py-20">
-        <div className="text-center py-20">
-          <p
-            className="text-xs tracking-[0.35em] mb-4"
-            style={{
-              color: "#B59663",
-              fontFamily: "var(--font-sans)",
-            }}
-          >
-            MYSTERY JEWELLERY JAR
-          </p>
-
-          <h2
-            className="text-4xl lg:text-5xl"
-            style={{
-              fontFamily: "var(--font-serif)",
-              color: "#26221E",
-            }}
-          >
-            COMING SOON
-          </h2>
-
-          <p
-            className="text-sm mt-4 opacity-60"
-            style={{
-              color: "#26221E",
-              fontFamily: "var(--font-sans)",
-            }}
-          >
-            Our Mystery Jewellery Jars are coming soon.
-          </p>
         </div>
       </section>
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import riyaImage from "../imports/riya.jpeg";
+import aboutImage from "../imports/rimeora-about.jpeg";
 type Page = string;
 interface InfoProps {
   navigate: (page: Page) => void;
@@ -12,16 +13,16 @@ export default function Info({ navigate, variant }: InfoProps) {
 
   const faqs: Record<string, { q: string; a: string }[]> = {
     Orders: [
-      { q: "How do I track my order?", a: "Once your order is shipped, you will receive a tracking link via email and SMS. You can also track it from My Account > My Orders." },
+      { q: "How do I track my order?", a: "Sign in and open My Account > My Orders to check your order status. Courier tracking links will be available after a delivery partner is connected." },
       { q: "Can I modify or cancel my order?", a: "Orders can be modified or cancelled within 2 hours of placing them. Please contact us immediately at support@rimeora.com." },
     ],
     Payments: [
-      { q: "What payment methods do you accept?", a: "We accept UPI, credit/debit cards, net banking, and cash on delivery." },
-      { q: "Is my payment information secure?", a: "Yes, all payments are processed through SSL-encrypted gateways. We do not store card details." },
+      { q: "What payment methods do you accept?", a: "Cash on Delivery is currently available. Online payments will be added after a payment provider is connected." },
+      { q: "Is my payment information secure?", a: "Online payment is not enabled yet. When it is added, payment details will be handled by the selected payment provider." },
     ],
     Shipping: [
       { q: "How long does delivery take?", a: "Standard delivery takes 3–5 business days. We ship across India." },
-      { q: "Do you offer free shipping?", a: "Yes, free shipping on all orders above ₹999." },
+      { q: "Do you offer free shipping?", a: "Yes, shipping is free on orders of ₹599 or more." },
     ],
     Returns: [
       { q: "What is your return policy?", a: "We offer 7-day returns on all jewellery. Items must be unused, undamaged, and in original packaging." },
@@ -43,7 +44,7 @@ export default function Info({ navigate, variant }: InfoProps) {
         {/* Hero */}
         <div className="relative h-[50vh] flex items-end overflow-hidden" style={{ backgroundColor: "#E9DED0" }}>
           <img
-            src="https://images.unsplash.com/photo-1767381819098-4beaccc15a63?w=1800&h=900&fit=crop&auto=format"
+            src={aboutImage}
             alt="RIMEORA brand story"
             className="absolute inset-0 w-full h-full object-cover"
           />
@@ -192,6 +193,14 @@ export default function Info({ navigate, variant }: InfoProps) {
   if (variant === "contact") {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-8 py-16">
+        <button
+          type="button"
+          onClick={() => navigate("home")}
+          className="mb-8 text-xs tracking-[0.15em] font-semibold hover:opacity-70"
+          style={{ color: "#5A4A3D", fontFamily: "var(--font-sans)" }}
+        >
+          ← BACK TO STORE
+        </button>
         <div className="text-center mb-14">
           <p className="text-xs tracking-[0.3em] mb-3" style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}>REACH OUT</p>
           <h1 className="text-4xl lg:text-5xl" style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}>Contact Us</h1>

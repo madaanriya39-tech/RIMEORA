@@ -9,11 +9,10 @@ import Wishlist from "@/pages/Wishlist"
 import Checkout, { PaymentSuccess, PaymentFailed } from "@/pages/Checkout"
 import Auth from "@/pages/Auth"
 import Account, { OrdersPage, OrderDetailPage } from "@/pages/Account"
-import AdminDashboard from "@/admin/AdminDashboard";
-import AdminLogin from "@/admin/AdminLogin";
 import type { Page } from "@/types";
 
 import Info from "@/pages/Info"
+import { apiUrl, mediaUrl } from "@/lib/api";
 
 
 
@@ -24,154 +23,395 @@ const PAGES_WITHOUT_LAYOUT: Page[] = [
   "login",
   "register",
   "forgot-password",
-  "admin",
-  "admin-login"
 ]
+
+const getSavedPage = (): Page => {
+  const savedPage = sessionStorage.getItem("rimeora_page") as Page | null;
+  const validPages: Page[] = [
+    "home", "shop", "anti-tarnish", "mystery-jars", "new-arrivals",
+    "best-sellers", "product", "cart", "wishlist",
+    "checkout", "payment-success", "payment-failed", "login", "register",
+    "forgot-password", "account", "orders", "order-detail", "about",
+    "jewellery-care", "contact", "faq", "search",
+  ];
+
+  return savedPage && validPages.includes(savedPage) ? savedPage : "home";
+};
+
+const PAGE_PATHS: Record<Exclude<Page, "product">, string> = {
+  home: "/",
+  shop: "/shop",
+  "anti-tarnish": "/anti-tarnish",
+  "mystery-jars": "/mystery-jars",
+  "new-arrivals": "/new-arrivals",
+  "best-sellers": "/best-sellers",
+  cart: "/cart",
+  wishlist: "/wishlist",
+  admin: "/admin",
+  "admin-login": "/admin-login",
+  checkout: "/checkout",
+  "payment-success": "/payment-success",
+  "payment-failed": "/payment-failed",
+  login: "/login",
+  register: "/register",
+  "forgot-password": "/forgot-password",
+  account: "/account",
+  orders: "/orders",
+  "order-detail": "/order-detail",
+  about: "/about",
+  "jewellery-care": "/jewellery-care",
+  contact: "/contact",
+  faq: "/faq",
+  search: "/search",
+};
+
+const getPageFromLocation = (): Page | null => {
+  const pathname = window.location.pathname;
+
+  if (pathname.startsWith("/product/")) {
+    return "product";
+  }
+
+  const entry = (Object.entries(PAGE_PATHS) as [Page, string][]).find(
+    ([, path]) => path === pathname
+  );
+  return entry?.[0] ?? null;
+};
 
 export default function App() {
 const getInitialPage = (): Page => {
-  const path = window.location.pathname.replace("/", "");
-
-  if (path === "admin-login") return "admin-login";
-  if (path === "admin") return "admin";
-
-  return "home";
+  return getPageFromLocation() ?? getSavedPage();
 };
 
 const [page, setPage] = useState<Page>(getInitialPage);
 
-const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
+const [selectedProductId, setSelectedProductId] = useState<number | null>(() => {
+  const productMatch = window.location.pathname.match(/^\/product\/(\d+)$/);
+  const savedId = Number(
+    productMatch?.[1] ?? sessionStorage.getItem("rimeora_product_id")
+  );
+  return Number.isFinite(savedId) && savedId > 0 ? savedId : null;
+});
 
-const [cartCount, setCartCount] = useState(0);
-const [wishlistCount, setWishlistCount] = useState(0);
+interface CartItem {
+  id: number;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  image: string;
+  stock: number;
+  qty: number;
+}
+
+const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+  try {
+    const savedCart = sessionStorage.getItem("rimeora_cart");
+    return savedCart ? JSON.parse(savedCart) : [];
+  } catch {
+    return [];
+  }
+});
+const [wishlistItems, setWishlistItems] = useState<any[]>([]);
+const [appliedCoupon, setAppliedCoupon] = useState("");
 
 useEffect(() => {
-  const updateWishlistCount = () => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("rimeora_wishlist") || "[]"
-      );
+  sessionStorage.setItem("rimeora_cart", JSON.stringify(cartItems));
+}, [cartItems]);
 
-      setWishlistCount(Array.isArray(saved) ? saved.length : 0);
-    } catch {
-      setWishlistCount(0);
+const loadWishlist = async () => {
+  try {
+    const response = await fetch(apiUrl("/api/accounts/wishlist/"), {
+        credentials: "include",
+      });
+
+    if (!response.ok) {
+      setWishlistItems([]);
+      return;
     }
-  };
 
-  updateWishlistCount();
+    const data = await response.json();
+    setWishlistItems(data.items || []);
+  } catch (error) {
+    console.error("Wishlist load error:", error);
+    setWishlistItems([]);
+  }
+};
+useEffect(() => {
+  loadWishlist();
+}, [page]);
 
-  window.addEventListener("wishlistUpdated", updateWishlistCount);
+const toggleWishlist = async (product: any): Promise<boolean> => {
+  if (!product) return false;
 
-  return () => {
-    window.removeEventListener("wishlistUpdated", updateWishlistCount);
-  };
-}, []);
+  const productId = Number(product.id);
+  try {
+    const csrfResponse = await fetch(apiUrl("/api/accounts/csrf/"), {
+      credentials: "include",
+    });
+
+    if (!csrfResponse.ok) {
+      throw new Error("Unable to initialize wishlist security token");
+    }
+
+    const { csrfToken } = await csrfResponse.json();
+    const exists = wishlistItems.some(
+      (item) => Number(item.id) === productId
+    );
+
+    const response = await fetch(apiUrl("/api/accounts/wishlist/"), {
+        method: exists ? "DELETE" : "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken,
+        },
+        body: JSON.stringify({
+          product_id: productId,
+        }),
+      });
+
+    if (response.status === 401) {
+      navigate("login");
+      return exists;
+    }
+
+    if (!response.ok) {
+      throw new Error("Wishlist request failed");
+    }
+
+    if (exists) {
+      setWishlistItems((prev) =>
+        prev.filter((item) => Number(item.id) !== productId)
+      );
+    } else {
+      setWishlistItems((prev) => [
+        ...prev,
+        {
+          id: productId,
+          name: product.name,
+          price: Number(product.price),
+          originalPrice:
+            product.original_price != null
+              ? Number(product.original_price)
+              : product.originalPrice != null
+                ? Number(product.originalPrice)
+                : undefined,
+          image: product.image ? mediaUrl(product.image) : "",
+          stock: Number(product.stock ?? 0),
+          badge: product.badge ?? "",
+        },
+      ]);
+    }
+    return !exists;
+  } catch (error) {
+    console.error("Wishlist error:", error);
+    window.alert("Unable to update your wishlist. Please try again.");
+    return wishlistItems.some((item) => Number(item.id) === productId);
+  }
+};
 const navigate = (p: string) => {
   if (p.startsWith("product-")) {
     const id = Number(p.replace("product-", ""));
 
     setSelectedProductId(id);
     setPage("product");
+    sessionStorage.setItem("rimeora_product_id", String(id));
+    sessionStorage.setItem("rimeora_page", "product");
+    window.history.pushState({}, "", `/product/${id}`);
   } else {
     const nextPage = p as Page;
 
     setPage(nextPage);
-
-    if (nextPage === "admin-login") {
-      window.history.pushState({}, "", "/admin-login");
-    } else if (nextPage === "admin") {
-      window.history.pushState({}, "", "/admin");
-    } else if (nextPage === "home") {
-      window.history.pushState({}, "", "/");
-    }
+    sessionStorage.setItem("rimeora_page", nextPage);
+    window.history.pushState({}, "", PAGE_PATHS[nextPage as keyof typeof PAGE_PATHS] ?? "/");
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
+
+useEffect(() => {
+  const handlePopState = () => {
+    const locationPage = getPageFromLocation();
+    if (locationPage) {
+      setPage(locationPage);
+      sessionStorage.setItem("rimeora_page", locationPage);
+      if (locationPage === "product") {
+        const productMatch = window.location.pathname.match(/^\/product\/(\d+)$/);
+        const productId = Number(productMatch?.[1]);
+        if (Number.isFinite(productId) && productId > 0) {
+          setSelectedProductId(productId);
+          sessionStorage.setItem("rimeora_product_id", String(productId));
+        }
+      }
+    }
+  };
+
+  window.addEventListener("popstate", handlePopState);
+  return () => window.removeEventListener("popstate", handlePopState);
+}, []);
   const addToCart = (product?: any) => {
   if (!product) return;
 
-  const existingCart = JSON.parse(
-    localStorage.getItem("rimeora_cart") || "[]"
-  );
+  const productId = Number(product.id);
+  const stock = Number(product.stock);
+  const price = Number(product.price);
+  const requestedQty = Math.max(1, Math.floor(Number(product.quantity) || 1));
 
-  const existingItem = existingCart.find(
-    (item: any) => item.id === product.id
-  );
+  if (
+    !Number.isFinite(productId) ||
+    !Number.isFinite(stock) ||
+    stock <= 0 ||
+    !Number.isFinite(price)
+  ) {
+    return;
+  }
 
-  const updatedCart = existingItem
-    ? existingCart.map((item: any) =>
-        item.id === product.id
-          ? { ...item, quantity: item.quantity + 1 }
+  setCartItems((prev) => {
+    const existing = prev.find((item) => item.id === productId);
+
+    if (existing) {
+      const nextQty = Math.min(stock, existing.qty + requestedQty);
+      if (nextQty === existing.qty) {
+        return prev;
+      }
+
+      return prev.map((item) =>
+        item.id === productId
+          ? {
+              ...item,
+              qty: nextQty,
+              stock,
+            }
           : item
-      )
-    : [...existingCart, { ...product, quantity: 1 }];
+      );
+    }
 
-  localStorage.setItem("rimeora_cart", JSON.stringify(updatedCart));
-
-  setCartCount(
-    updatedCart.reduce(
-      (total: number, item: any) => total + item.quantity,
-      0
-    )
-  );
+    return [
+      ...prev,
+      {
+        id: productId,
+        name: String(product.name),
+        price,
+        originalPrice:
+          product.originalPrice != null
+            ? Number(product.originalPrice)
+            : undefined,
+        image: String(product.image),
+        stock,
+        qty: Math.min(stock, requestedQty),
+      },
+    ];
+  });
 };
-  const updateCart = (delta: number) =>
-    setCartCount((c) => Math.max(0, c + delta))
+ const updateCartQty = (id: number, delta: number) => {
+  setCartItems((prev) => {
+    const item = prev.find((i) => i.id === id);
+
+    if (!item) return prev;
+
+    return prev.map((i) =>
+      i.id === id
+        ? { ...i, qty: Math.min(i.stock, Math.max(1, i.qty + delta)) }
+        : i
+    );
+  });
+};
+
+const removeFromCart = (id: number) => {
+  setCartItems((prev) => prev.filter((item) => item.id !== id));
+};
+
+const cartCount = cartItems.reduce(
+  (total, item) => total + item.qty,
+  0
+);
+const wishlistIds = wishlistItems.map((item) => Number(item.id));
 
   const renderPage = () => {
     switch (page) {
      case "home":
-  return <Home navigate={navigate} addToCart={addToCart} />
+  return <Home navigate={navigate} addToCart={addToCart} toggleWishlist={toggleWishlist} wishlistIds={wishlistIds} />
       case "shop":
-        return <Shop navigate={navigate} addToCart={addToCart} variant="all" />
+  return (
+    <Shop
+      navigate={navigate}
+      addToCart={addToCart}
+      toggleWishlist={toggleWishlist}
+      wishlistIds={wishlistIds}
+      variant="all"
+    />
+  )
       case "anti-tarnish":
         return (
-          <Shop
-            navigate={navigate}
-            addToCart={addToCart}
-            variant="anti-tarnish"
-          />
+         <Shop
+  navigate={navigate}
+  addToCart={addToCart}
+  toggleWishlist={toggleWishlist}
+  wishlistIds={wishlistIds}
+  variant="anti-tarnish"
+/>
         )
       case "new-arrivals":
         return (
-          <Shop
-            navigate={navigate}
-            addToCart={addToCart}
-            variant="new-arrivals"
-          />
+         <Shop
+  navigate={navigate}
+  addToCart={addToCart}
+  toggleWishlist={toggleWishlist}
+  wishlistIds={wishlistIds}
+  variant="new-arrivals"
+/>
         )
       case "best-sellers":
         return (
           <Shop
-            navigate={navigate}
-            addToCart={addToCart}
-            variant="best-sellers"
-          />
+  navigate={navigate}
+  addToCart={addToCart}
+  toggleWishlist={toggleWishlist}
+  wishlistIds={wishlistIds}
+  variant="best-sellers"
+/>
         )
       case "mystery-jars":
-        return <MysteryJars navigate={navigate} addToCart={addToCart} />
+        return (
+          <MysteryJars
+            navigate={navigate}
+            addToCart={addToCart}
+            toggleWishlist={toggleWishlist}
+            wishlistIds={wishlistIds}
+          />
+        )
         
     case "product":
   return (
     <Product
       navigate={navigate}
       addToCart={addToCart}
+      toggleWishlist={toggleWishlist}
       productId={selectedProductId}
     />
   )
       case "cart":
         return (
-          <Cart
-            navigate={navigate}
-            cartCount={cartCount}
-            updateCart={updateCart}
-          />
+         <Cart
+  navigate={navigate}
+  cartItems={cartItems}
+  updateQty={updateCartQty}
+  removeItem={removeFromCart}
+          appliedCoupon={appliedCoupon}
+          setAppliedCoupon={setAppliedCoupon}
+/>
         )
       case "wishlist":
-        return <Wishlist navigate={navigate} addToCart={addToCart} />
+        return <Wishlist navigate={navigate} addToCart={addToCart} toggleWishlist={toggleWishlist} />
       case "checkout":
-        return <Checkout navigate={navigate} />
+        return (
+          <Checkout
+            navigate={navigate}
+            cartItems={cartItems}
+            appliedCoupon={appliedCoupon}
+            onOrderComplete={() => setCartItems([])}
+          />
+        )
       case "payment-success":
         return <PaymentSuccess navigate={navigate} />
       case "payment-failed":
@@ -183,19 +423,7 @@ const navigate = (p: string) => {
       case "forgot-password":
         return <Auth navigate={navigate} variant="forgot-password" />
      case "account":
-  return localStorage.getItem("rimeora_user") ? (
-    <Account navigate={navigate} />
-  ) : (
-    <Auth navigate={navigate} variant="login" />
-  )
-  case "admin-login":
-  return <AdminLogin navigate={navigate} />
-  case "admin":
-  return localStorage.getItem("rimeora_admin") === "true" ? (
-    <AdminDashboard navigate={navigate} />
-  ) : (
-    <AdminLogin navigate={navigate} />
-  );
+        return <Account navigate={navigate} />
       case "orders":
         return <OrdersPage navigate={navigate} />
       case "order-detail":
@@ -209,7 +437,7 @@ const navigate = (p: string) => {
       case "faq":
         return <Info navigate={navigate} variant="faq" />
       default:
-        return <Home navigate={navigate} addToCart={addToCart} />
+        return <Home navigate={navigate} addToCart={addToCart} toggleWishlist={toggleWishlist} wishlistIds={wishlistIds} />
     }
   }
 
@@ -227,7 +455,7 @@ return (
     currentPage={page}
     navigate={navigate}
     cartCount={cartCount}
-    wishlistCount={wishlistCount}
+    wishlistCount={wishlistItems.length}
   >
     {renderPage()}
   </Layout>

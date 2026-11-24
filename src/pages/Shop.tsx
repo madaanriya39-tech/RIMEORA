@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import ProductCard from "@/components/ProductCard";
+import { apiUrl, mediaUrl } from "@/lib/api";
 
 type Page = string;
 
 interface ShopProps {
   navigate: (page: Page) => void;
-  addToCart: () => void;
+  addToCart: (product?: any) => void;
+  toggleWishlist?: (product: Product) => Promise<boolean>;
+  wishlistIds?: number[];
   variant?: "all" | "anti-tarnish" | "new-arrivals" | "best-sellers";
 }
 
@@ -23,7 +26,7 @@ interface Product {
   is_new?: boolean;
   isBest?: boolean;
   is_best?: boolean;
-  stock?: number;
+  stock: number;
   description?: string;
 }
 const headingMap = {
@@ -48,6 +51,8 @@ const headingMap = {
 export default function Shop({
   navigate,
   addToCart,
+  toggleWishlist,
+  wishlistIds = [],
   variant = "all",
 }: ShopProps) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -93,9 +98,7 @@ if (sort === "high-low") {
       setLoading(true);
       setError("");
 
-      const response = await fetch(
-        "http://127.0.0.1:8000/api/products/"
-      );
+      const response = await fetch(apiUrl("/api/products/"));
 
       if (!response.ok) {
         throw new Error(`API Error: ${response.status}`);
@@ -123,11 +126,7 @@ const formattedProducts: Product[] = data.map((p: any) => ({
         ? Number(p.originalPrice)
         : undefined,
 
-  image: p.image
-    ? p.image.startsWith("http")
-      ? p.image
-      : `http://127.0.0.1:8000${p.image}`
-    : "",
+  image: p.image ? mediaUrl(p.image) : "",
 
   cat: (p.category ?? "").toLowerCase(),
 
@@ -280,7 +279,7 @@ const { title, sub } = headingMap[variant];
                 color: "#26221E",
               }}
             >
-              Make sure Django server is running.
+            .
             </p>
           </div>
         )}
@@ -361,19 +360,22 @@ const { title, sub } = headingMap[variant];
               <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6">
                 {filteredProducts.map((product) => (
                   <ProductCard
-                    key={product.id}
-                    id={product.id}
-                    name={product.name}
-                    price={Number(product.price)}
-                    originalPrice={Number(
-  product.originalPrice ?? product.original_price ?? 0
-)}
-                    image={product.image}
-                    badge={product.badge}
-                    isNew={product.isNew}
-                    onAddToCart={addToCart}
-                  onNavigate={() => navigate(`product-${product.id}`)}
-                  />
+  key={product.id}
+  id={product.id}
+  name={product.name}
+  price={Number(product.price)}
+  originalPrice={Number(
+    product.originalPrice ?? product.original_price ?? 0
+  )}
+  image={product.image}
+  badge={product.badge}
+  isNew={product.isNew}
+  stock={product.stock}
+  onAddToCart={addToCart}
+  toggleWishlist={toggleWishlist}
+  isWishlisted={wishlistIds.includes(product.id)}
+  onNavigate={() => navigate(`product-${product.id}`)}
+/>
                 ))}
               </div>
             ) : (

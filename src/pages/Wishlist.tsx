@@ -1,61 +1,110 @@
 import { useEffect, useState } from "react";
+import { apiUrl, mediaUrl } from "@/lib/api";
 
 type Page = string;
 
 interface WishlistProps {
   navigate: (page: Page) => void;
-  addToCart: () => void;
+  addToCart: (product?: any) => void;
+  toggleWishlist: (product: any) => Promise<boolean>;
 }
 
 export default function Wishlist({
   navigate,
   addToCart,
+  toggleWishlist,
 }: WishlistProps) {
-  const [items, setItems] = useState<any[]>(() => {
-  try {
-    return JSON.parse(
-      localStorage.getItem("rimeora_wishlist") || "[]"
-    );
-  } catch {
-    return [];
-  }
-});
-const remove = (id: number) => {
-  setItems((prev) => {
-    const updated = prev.filter((i) => i.id !== id);
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-    localStorage.setItem(
-      "rimeora_wishlist",
-      JSON.stringify(updated)
-    );
-
-    window.dispatchEvent(new Event("wishlistUpdated"));
-
-    return updated;
-  });
-};
-useEffect(() => {
-  const updateWishlist = () => {
+  const loadWishlist = async () => {
     try {
-      const saved = JSON.parse(
-        localStorage.getItem("rimeora_wishlist") || "[]"
-      );
+      setLoading(true);
 
-      setItems(saved);
-    } catch {
+      const response = await fetch(apiUrl("/api/accounts/wishlist/"), {
+          credentials: "include",
+        });
+
+      if (response.status === 401) {
+  setItems([]);
+  return;
+}
+
+if (!response.ok) {
+  throw new Error("Failed to load wishlist");
+}
+
+const data = await response.json();
+setItems(data.items || []);
+    } catch (error) {
+      console.error("Wishlist loading error:", error);
       setItems([]);
+    } finally {
+      setLoading(false);
     }
   };
 
-  window.addEventListener("wishlistUpdated", updateWishlist);
+  useEffect(() => {
+    loadWishlist();
+  }, []);
 
-  return () => {
-    window.removeEventListener(
-      "wishlistUpdated",
-      updateWishlist
-    );
+  const remove = async (id: number) => {
+    const item = items.find((wishlistItem) => Number(wishlistItem.id) === id);
+    const remainsSaved = await toggleWishlist(item ?? { id });
+    if (!remainsSaved) {
+      setItems((prev) => prev.filter((item) => item.id !== id));
+    }
   };
-}, []);
+
+  const handleAddToCart = async (item: any) => {
+    try {
+      const response = await fetch(apiUrl(`/api/products/${item.id}/`));
+
+      if (!response.ok) {
+        throw new Error("Product not found");
+      }
+
+      const product = await response.json();
+
+      if (Number(product.stock) <= 0) {
+        alert("This product is currently out of stock.");
+        return;
+      }
+
+      addToCart({
+        id: Number(product.id),
+        name: product.name,
+        price: Number(product.price),
+        originalPrice:
+          product.original_price != null
+            ? Number(product.original_price)
+            : undefined,
+        image: product.image ? mediaUrl(product.image) : "",
+        stock: Number(product.stock),
+      });
+
+      await remove(item.id);
+    } catch (error) {
+      console.error("Wishlist add-to-cart error:", error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-24 text-center">
+        <p
+          className="text-sm tracking-[0.2em]"
+          style={{
+            color: "#26221E",
+            fontFamily: "var(--font-sans)",
+          }}
+        >
+          LOADING WISHLIST...
+        </p>
+      </div>
+    );
+  }
+
   if (items.length === 0) {
     return (
       <div className="max-w-lg mx-auto px-4 py-24 text-center">
@@ -139,7 +188,7 @@ useEffect(() => {
               }}
             >
               <img
-                src={item.img}
+                src={item.image}
                 alt={item.name}
                 className="w-full h-full object-cover"
               />
@@ -164,17 +213,19 @@ useEffect(() => {
                 </svg>
               </button>
 
-              <span
-                className="absolute top-3 left-3 px-2 py-0.5 text-[10px] tracking-wider font-semibold border"
-                style={{
-                  backgroundColor: "#F7F1E8",
-                  color: "#B59663",
-                  borderColor: "#B59663",
-                  fontFamily: "var(--font-sans)",
-                }}
-              >
-                ANTI-TARNISH
-              </span>
+              {item.badge && (
+                <span
+                  className="absolute top-3 left-3 px-2 py-0.5 text-[10px] tracking-wider font-semibold border"
+                  style={{
+                    backgroundColor: "#F7F1E8",
+                    color: "#B59663",
+                    borderColor: "#B59663",
+                    fontFamily: "var(--font-sans)",
+                  }}
+                >
+                  {item.badge}
+                </span>
+              )}
             </div>
 
             <p
@@ -195,7 +246,7 @@ useEffect(() => {
                   fontFamily: "var(--font-sans)",
                 }}
               >
-                ₹{item.price.toLocaleString("en-IN")}
+                ₹{Number(item.price).toLocaleString("en-IN")}
               </span>
 
               {item.originalPrice && (
@@ -206,17 +257,15 @@ useEffect(() => {
                     fontFamily: "var(--font-sans)",
                   }}
                 >
-                  ₹{item.originalPrice.toLocaleString("en-IN")}
+                  ₹{Number(item.originalPrice).toLocaleString("en-IN")}
                 </span>
               )}
             </div>
 
             <button
-              onClick={() => {
-                addToCart();
-                remove(item.id);
-              }}
-              className="w-full py-2.5 text-[10px] tracking-[0.2em] font-semibold border transition-all"
+              onClick={() => handleAddToCart(item)}
+              disabled={Number(item.stock) <= 0}
+              className="w-full py-2.5 text-[10px] tracking-[0.2em] font-semibold border transition-all disabled:opacity-40"
               style={{
                 borderColor: "#26221E",
                 color: "#26221E",
@@ -224,7 +273,9 @@ useEffect(() => {
                 backgroundColor: "transparent",
               }}
             >
-              ADD TO BAG
+              {Number(item.stock) <= 0
+                ? "OUT OF STOCK"
+                : "ADD TO BAG"}
             </button>
           </div>
         ))}

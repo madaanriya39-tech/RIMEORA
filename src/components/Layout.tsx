@@ -1,6 +1,19 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { getProducts } from "@/api"
+import { mediaUrl } from "@/lib/api"
 import rimeoraLogo from "@/imports/Black_White_Minimalist_Initials_Monogram_Jewelry_Logo.png"
 import type { Page } from "@/types";
+
+interface SearchProduct {
+  id: number;
+  name: string;
+  price: number;
+  image?: string;
+  cat?: string;
+  category?: string;
+  badge?: string;
+  description?: string;
+}
 
 interface LayoutProps {
   children: React.ReactNode
@@ -19,7 +32,25 @@ export default function Layout({
 }: LayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [searchProducts, setSearchProducts] = useState<SearchProduct[]>([])
+  const [searchProductsLoaded, setSearchProductsLoaded] = useState(false)
 
+  useEffect(() => {
+    getProducts()
+      .then((products: SearchProduct[]) => setSearchProducts(products))
+      .catch((error) => console.error("Failed to load search products:", error))
+      .finally(() => setSearchProductsLoaded(true))
+  }, [])
+
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase()
+  const searchResults = normalizedQuery
+    ? searchProducts.filter((product) =>
+        [product.name, product.cat, product.category, product.badge, product.description]
+          .filter(Boolean)
+          .some((value) => value!.toLocaleLowerCase().includes(normalizedQuery))
+      )
+    : []
   const navLinks: { label: string; page: Page }[] = [
     { label: "SHOP", page: "shop" },
     { label: "ANTI-TARNISH", page: "anti-tarnish" },
@@ -251,6 +282,8 @@ export default function Layout({
             type="text"
             placeholder="Search jewellery, mystery jars..."
             autoFocus
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full px-4 py-2.5 text-sm border bg-white focus:outline-none"
             style={{
               borderColor: "#E9DED0",
@@ -258,6 +291,47 @@ export default function Layout({
               fontFamily: "var(--font-sans)",
             }}
           />
+          {normalizedQuery && (
+            <div
+              className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[60vh] overflow-y-auto border bg-white shadow-lg"
+              style={{ borderColor: "#E9DED0" }}
+            >
+              {!searchProductsLoaded ? (
+                <p className="px-4 py-3 text-sm opacity-60">Loading products...</p>
+              ) : searchResults.length ? (
+                searchResults.map((product) => (
+                  <button
+                    key={product.id}
+                    onClick={() => {
+                      navigate(`product-${product.id}`)
+                      setSearchOpen(false)
+                      setSearchQuery("")
+                    }}
+                    className="flex w-full items-center gap-3 border-b px-3 py-2 text-left transition-colors hover:bg-[#F7F1E8] last:border-b-0"
+                    style={{ borderColor: "#E9DED0" }}
+                  >
+                    {product.image && (
+                      <img
+                        src={mediaUrl(product.image)}
+                        alt=""
+                        className="h-12 w-12 flex-shrink-0 object-cover"
+                      />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm" style={{ color: "#26221E" }}>
+                        {product.name}
+                      </span>
+                      <span className="text-xs opacity-60" style={{ color: "#26221E" }}>
+                        ₹{Number(product.price).toLocaleString("en-IN")}
+                      </span>
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="px-4 py-3 text-sm opacity-60">No matching products found.</p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     )}
@@ -361,15 +435,15 @@ export default function Layout({
           </p>
           <div className="flex flex-col sm:flex-row max-w-md mx-auto gap-2">
             <input
-              type="email"
-              placeholder="Your email address"
-              className="flex-1 px-4 py-3 text-sm bg-transparent border focus:outline-none"
-              style={{
-                borderColor: "#3a3330",
-                color: "#F7F1E8",
-                fontFamily: "var(--font-sans)",
-              }}
-            />
+  type="email"
+  placeholder="Your email address"
+  className="flex-1 px-4 py-3 text-sm bg-transparent border focus:outline-none"
+  style={{
+    borderColor: "#3a3330",
+    color: "#F7F1E8",
+    fontFamily: "var(--font-sans)",
+  }}
+/>
             <button
               className="px-6 py-3 text-xs tracking-[0.2em] font-semibold transition-opacity hover:opacity-80"
               style={{

@@ -1,4 +1,6 @@
-import { products } from "@/pages/public/products";
+import { useEffect, useState } from "react";
+import { getProducts } from "@/api";
+import { mediaUrl } from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
 import faceImage from "../imports/face.jpeg";
 type Page = string;
@@ -6,48 +8,41 @@ type Page = string;
 interface HomeProps {
   navigate: (page: Page) => void;
  addToCart: (product?: any) => void;
+ toggleWishlist: (product: any) => Promise<boolean>;
+ wishlistIds: number[];
 }
 
-const newArrivals = [
-  {
-    id: 2,
-    name: "Green Snake Watch",
-    price: 699,
-    originalPrice: 1500,
-    isNew: true,
-    image: "/products/green-snake-watch.png",
-    badge: "NEW",
-  },
-  {
-    id: 3,
-    name: "Pink Tulip Handchain Bracelet",
-    price: 299,
-    originalPrice: 500,
-    isNew: true,
-    image: "/products/pink-tulip_handchain-bracelet.png",
-    badge: "NEW",
-  },
-  {
-    id: 4,
-    name: "Textured Gold Hand Cuff",
-    price: 279,
-    originalPrice: 400,
-    isNew: true,
-    image: "/products/textured-gold-hand-cuff.png",
-    badge: "NEW",
-  },
-  {
-    id: 5,
-    name: "Heart Pendant Necklace",
-    price: 249,
-    originalPrice: 499,
-    isNew: true,
-    image: "/products/heart-pendant-necklace.png",
-    badge: "NEW",
-  },
-];
 
-export default function Home({ navigate, addToCart }: HomeProps) {
+
+export default function Home({ navigate, addToCart, toggleWishlist, wishlistIds }: HomeProps) {
+  const [products, setProducts] = useState<any[]>([]);
+
+  useEffect(() => {
+    getProducts()
+      .then((data) => {
+        setProducts(
+          data.map((p: any) => ({
+            id: p.id,
+            name: p.name,
+            price: Number(p.price),
+            originalPrice: p.original_price
+              ? Number(p.original_price)
+              : undefined,
+            image: p.image ? mediaUrl(p.image) : "",
+            badge: p.badge,
+            isNew: Boolean(p.is_new),
+            isBest: Boolean(p.is_best),
+            stock: Number(p.stock ?? 0),
+          }))
+        );
+      })
+      .catch((error) => {
+        console.error("Failed to load products:", error);
+      });
+  }, []);
+
+  const newArrivals = products.filter((p) => p.isNew).slice(0, 4);
+
   return (
     <div>
       {/* Hero */}
@@ -171,16 +166,16 @@ export default function Home({ navigate, addToCart }: HomeProps) {
 },
   {
     label: "EARRINGS",
-    img: "https://images.unsplash.com/photo-1722410180687-b05b50922362?w=600&h=720&fit=crop&auto=format",
+    img: "/products/earrings-collection.png",
   },
   {
-    label: "RINGS",
-    img: "https://images.unsplash.com/photo-1655255114527-d0a834d9a774?w=600&h=720&fit=crop&auto=format",
-  },
+  label: "RINGS",
+  img: "/products/rings-collection.png",
+},
   {
-    label: "MYSTERY JARS",
-    img: "https://images.unsplash.com/photo-1682823544433-aae34df4e3da?w=600&h=720&fit=crop&auto=format",
-  },
+  label: "MYSTERY JARS",
+  img: "/products/mystery-jar.png"
+}
 ].map((cat) => (
         <button
           key={cat.label}
@@ -305,7 +300,7 @@ export default function Home({ navigate, addToCart }: HomeProps) {
           </button>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-          {products.map((p) => (
+          {products.filter((p) => p.isBest).slice(0, 4).map((p) => (
             <ProductCard
               key={p.id}
               id={p.id}
@@ -317,7 +312,10 @@ export default function Home({ navigate, addToCart }: HomeProps) {
               image={p.image}
               badge={p.badge}
               isNew={p.isNew}
+              stock={p.stock}
               onAddToCart={addToCart}
+              toggleWishlist={toggleWishlist}
+              isWishlisted={wishlistIds.includes(p.id)}
               onNavigate={() => navigate(`product-${p.id}`)}
             />
           ))}
@@ -452,7 +450,10 @@ export default function Home({ navigate, addToCart }: HomeProps) {
   image={p.image}
   badge={p.badge}
   isNew={p.isNew}
+  stock={p.stock}
   onAddToCart={addToCart}
+  toggleWishlist={toggleWishlist}
+  isWishlisted={wishlistIds.includes(p.id)}
   onNavigate={() => navigate(`product-${p.id}`)}
 />
             ))}

@@ -3,6 +3,12 @@ dist/
 build/
 .cache/
 .env*
+.venv/
+**/.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-journal
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo
@@ -11,6 +17,7 @@ logs/
 *.log
 .claude-replay.*
 .tmp-*
+.env
 
 # Platform-managed agentplat state, not project source. In the
 # client-initiated single-repo workspace layout (make's `Path: "."` spec) the

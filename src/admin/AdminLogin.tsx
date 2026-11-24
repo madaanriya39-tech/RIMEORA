@@ -1,25 +1,58 @@
+import { useState } from "react";
+import { apiUrl } from "@/lib/api";
+
 type AdminLoginProps = {
   navigate: (page: string) => void;
 };
 
 export default function AdminLogin({ navigate }: AdminLoginProps) {
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const form = new FormData(e.currentTarget);
     const email = form.get("email") as string;
     const password = form.get("password") as string;
 
-    // Temporary frontend login check.
-    // Real production authentication will be connected to a backend later.
-    if (
-      email === "admin@rimeora.com" &&
-      password === "Rimeora@Admin123"
-    ) {
-      localStorage.setItem("rimeora_admin", "true");
+    setLoading(true);
+    setError("");
+
+    try {
+      const csrfResponse = await fetch(apiUrl("/api/accounts/csrf/"), {
+        credentials: "include",
+      });
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to initialize secure admin sign-in.");
+      }
+      const { csrfToken } = await csrfResponse.json();
+
+      const response = await fetch(apiUrl("/api/admin/login/"), {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken,
+        },
+        body: JSON.stringify({ username: email, password }),
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to sign in.");
+      }
+
       navigate("admin");
-    } else {
-      alert("Invalid admin credentials");
+    } catch (loginError) {
+      console.error("Admin login failed:", loginError);
+      setError(
+        loginError instanceof Error
+          ? loginError.message
+          : "Unable to sign in. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -66,6 +99,11 @@ export default function AdminLogin({ navigate }: AdminLoginProps) {
         </p>
 
         <form onSubmit={handleLogin} className="space-y-5">
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
+          )}
           <div>
             <label
               className="block text-xs tracking-[0.15em] mb-2"
@@ -112,13 +150,14 @@ export default function AdminLogin({ navigate }: AdminLoginProps) {
 
           <button
             type="submit"
+            disabled={loading}
             className="w-full py-3.5 text-xs tracking-[0.2em] font-semibold"
             style={{
               backgroundColor: "#26221E",
               color: "#F7F1E8",
             }}
           >
-            LOGIN TO ADMIN
+            {loading ? "SIGNING IN..." : "LOGIN TO ADMIN"}
           </button>
         </form>
 

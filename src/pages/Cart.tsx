@@ -1,83 +1,52 @@
-import { useEffect,useState } from "react";
+import { useState } from "react";
+import { getCouponEligibleSubtotal } from "@/lib/coupons";
 
 type Page = string;
+interface CartItem {
+  id: number;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  image: string;
+  stock: number;
+  qty: number;
+}
+
 interface CartProps {
   navigate: (page: Page) => void;
-  cartCount: number;
-  updateCart: (delta: number) => void;
+  cartItems: CartItem[];
+  updateQty: (id: number, delta: number) => void;
+  removeItem: (id: number) => void;
+  appliedCoupon: string;
+  setAppliedCoupon: (coupon: string) => void;
 }
-const initialItems: any[] = [];
 
-export default function Cart({ navigate, updateCart }: CartProps) {
-  const [items, setItems] = useState<any[]>(() => {
-  try {
-    return JSON.parse(localStorage.getItem("rimeora_cart") || "[]");
-  } catch {
-    return [];
-  }
-});
-useEffect(() => {
-  const updateCartItems = () => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("rimeora_cart") || "[]"
-      );
+export default function Cart({
+  navigate,
+  cartItems,
+  updateQty,
+  removeItem,
+  appliedCoupon,
+  setAppliedCoupon,
+}: CartProps) {
+  const items = cartItems;
 
-      setItems(saved);
-    } catch {
-      setItems([]);
-    }
-  };
-
-  window.addEventListener("cartUpdated", updateCartItems);
-
-  return () => {
-    window.removeEventListener("cartUpdated", updateCartItems);
-  };
-}, []);
   const [coupon, setCoupon] = useState("");
-  const [discount, setDiscount] = useState(0);
-
-  const updateQty = (id: number, delta: number) => {
-  setItems((prev) => {
-    const updated = prev.map((item) =>
-      item.id === id
-        ? { ...item, qty: Math.max(1, item.qty + delta) }
-        : item
-    );
-
-    localStorage.setItem("rimeora_cart", JSON.stringify(updated));
-
-    return updated;
-  });
-
-  updateCart(delta);
-};
-
- const removeItem = (id: number) => {
-  const item = items.find((i) => i.id === id);
-
-  if (item) {
-    updateCart(-item.qty);
-  }
-
-  setItems((prev) => {
-    const updated = prev.filter((i) => i.id !== id);
-
-    localStorage.setItem("rimeora_cart", JSON.stringify(updated));
-
-    window.dispatchEvent(new Event("cartUpdated"));
-
-    return updated;
-  });
-};
 
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   const shipping = subtotal >= 599 ? 0 : 59;
+  const couponEligibleSubtotal = getCouponEligibleSubtotal(items);
+  const discount = appliedCoupon === "RIMEORA10"
+    ? Math.round(couponEligibleSubtotal * 0.1)
+    : 0;
   const total = subtotal + shipping - discount;
 
   const applyCoupon = () => {
-    if (coupon.toUpperCase() === "RIMEORA10") setDiscount(Math.round(subtotal * 0.1));
+    setAppliedCoupon(
+      coupon.trim().toUpperCase() === "RIMEORA10" && couponEligibleSubtotal > 0
+        ? "RIMEORA10"
+        : "",
+    );
   };
 
   if (items.length === 0) {
@@ -110,9 +79,9 @@ useEffect(() => {
         <div className="lg:col-span-2 space-y-6">
           {items.map((item) => (
             <div key={item.id} className="flex gap-4 pb-6 border-b" style={{ borderColor: "#E9DED0" }}>
-              <button onClick={() => navigate("product")} className="flex-shrink-0">
+              <button onClick={() => navigate(`product-${item.id}`)} className="flex-shrink-0">
                 <div className="w-24 h-32 overflow-hidden" style={{ backgroundColor: "#E9DED0" }}>
-                  <img src={item.img} alt={item.name} className="w-full h-full object-cover" />
+                  <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                 </div>
               </button>
               <div className="flex-1 min-w-0">
@@ -133,10 +102,22 @@ useEffect(() => {
                 </div>
                 <div className="flex items-center justify-between mt-4">
                   <div className="flex items-center border" style={{ borderColor: "#E9DED0" }}>
-                    <button className="w-8 h-8 flex items-center justify-center hover:bg-beige" onClick={() => updateQty(item.id, -1)}>−</button>
+                    <button
+                      className="w-8 h-8 flex items-center justify-center hover:bg-beige"
+                      onClick={() => updateQty(item.id, -1)}
+                      aria-label={`Decrease quantity of ${item.name}`}
+                    >−</button>
                     <span className="w-8 text-center text-sm" style={{ fontFamily: "var(--font-sans)", color: "#26221E" }}>{item.qty}</span>
-                    <button className="w-8 h-8 flex items-center justify-center hover:bg-beige" onClick={() => updateQty(item.id, 1)}>+</button>
-                  </div>
+                    <button
+  className="w-8 h-8 flex items-center justify-center hover:bg-beige"
+  onClick={() => {
+    updateQty(item.id, 1);
+  }}
+  disabled={item.qty >= item.stock}
+>
+  +
+</button>
+</div>
                   <span className="text-sm font-semibold" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
                     ₹{(item.price * item.qty).toLocaleString("en-IN")}
                   </span>
@@ -165,6 +146,22 @@ useEffect(() => {
           </div>
           {discount > 0 && (
             <p className="text-xs text-green-700" style={{ fontFamily: "var(--font-sans)" }}>✓ Coupon applied — ₹{discount} off!</p>
+          )}
+          {(coupon.trim().toUpperCase() === "RIMEORA10" ||
+            appliedCoupon === "RIMEORA10") &&
+            couponEligibleSubtotal === 0 && (
+            <p role="status" className="text-xs text-amber-800" style={{ fontFamily: "var(--font-sans)" }}>
+              RIMEORA10 cannot be applied to Mystery Jars.
+            </p>
+          )}
+          {appliedCoupon === "RIMEORA10" && (
+            <button
+              onClick={() => setAppliedCoupon("")}
+              className="text-xs underline underline-offset-2"
+              style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+            >
+              Remove coupon
+            </button>
           )}
         </div>
 
@@ -221,4 +218,3 @@ useEffect(() => {
     </div>
   );
 }
-[[[]]]

@@ -1,17 +1,177 @@
 import { useState } from "react";
 import rimeoraLogo from "@/imports/Black_White_Minimalist_Initials_Monogram_Jewelry_Logo.png";
+import { apiUrl } from "@/lib/api";
 
 type Page = string;
+type AuthMode = "login" | "register";
+
 interface AuthProps {
   navigate: (page: Page) => void;
-  variant: "login" | "register" | "forgot-password";
+  variant: AuthMode | "forgot-password";
+}
+
+async function getCsrfHeaders(): Promise<Record<string, string>> {
+  const response = await fetch(apiUrl("/api/accounts/csrf/"), {
+    credentials: "include",
+  });
+  const result = await readJsonResponse(response);
+  if (!response.ok) {
+    throw new Error(
+      typeof result.error === "string"
+        ? result.error
+        : "Could not start a secure sign-in. Refresh and try again.",
+    );
+  }
+  const csrfToken = result.csrfToken;
+  if (typeof csrfToken !== "string" || !csrfToken) {
+    throw new Error("Secure sign-in is unavailable. Refresh and try again.");
+  }
+  return { "X-CSRFToken": csrfToken };
+}
+
+async function readJsonResponse(
+  response: Response,
+): Promise<Record<string, unknown>> {
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    const apiOrigin = new URL(response.url).origin;
+    if (response.status === 404) {
+      throw new Error(
+        `The Django API endpoint was not found (HTTP 404) at ${apiOrigin}. Deploy the backend with the accounts API routes and make sure VITE_API_URL points to that API service.`,
+      );
+    }
+    if (response.status === 403) {
+      throw new Error(
+        `The Django API rejected CSRF validation (HTTP 403) at ${apiOrigin}. Keep the frontend and API on matching local hostnames (both localhost or both 127.0.0.1), enable cookies, and check that CSRF_TRUSTED_ORIGINS includes the frontend origin.`,
+      );
+    }
+    throw new Error(
+      `The API returned a non-JSON response (HTTP ${response.status}) at ${apiOrigin}. Check that VITE_API_URL points to the Django API service.`,
+    );
+  }
+
+  try {
+    return (await response.json()) as Record<string, unknown>;
+  } catch {
+    throw new Error("The server returned invalid JSON. Please try again.");
+  }
 }
 
 export default function Auth({ navigate, variant }: AuthProps) {
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
-  const [remember, setRemember] = useState(false);
-  const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  const [form, setForm] = useState({ name: "", email: "", phone: "" });
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const mode: AuthMode = variant === "register" ? "register" : "login";
+
+  const sendOtp = async () => {
+    setError("");
+    setNotice("");
+
+    if (!/^\d{10}$/.test(form.phone.trim())) {
+      setError("Please enter a valid 10-digit phone number.");
+      return;
+    }
+    if (mode === "register") {
+      if (!form.name.trim()) {
+        setError("Please enter your full name.");
+        return;
+      }
+      if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+        setError("Please enter a valid email address.");
+        return;
+      }
+    }
+    setLoading(true);
+    try {
+      const csrfHeaders = await getCsrfHeaders();
+      const response = await fetch(apiUrl("/api/accounts/send-otp/"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...csrfHeaders },
+        body: JSON.stringify({
+          phone: form.phone.trim(),
+        }),
+      });
+      const result = await readJsonResponse(response);
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to send a code. Please try again.");
+      }
+
+      setOtp("");
+      setOtpSent(true);
+      setNotice("A 6-digit sign-in code has been sent to your phone.");
+    } catch (sendError) {
+      setError(
+        sendError instanceof Error
+          ? sendError.message
+          : "Unable to send a code. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyOtp = async () => {
+    setError("");
+    setNotice("");
+    if (!/^\d{6}$/.test(otp)) {
+      setError("Please enter the 6-digit code.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const csrfHeaders = await getCsrfHeaders();
+      const response = await fetch(apiUrl("/api/accounts/verify-otp/"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...csrfHeaders },
+        body: JSON.stringify({
+          phone: form.phone.trim(),
+          otp,
+          mode,
+          name: form.name.trim(),
+          email: form.email.trim(),
+        }),
+      });
+      const result = await readJsonResponse(response);
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to verify the code.");
+      }
+
+      setOtp("");
+      setOtpSent(false);
+      navigate("account");
+    } catch (verifyError) {
+      setError(
+        verifyError instanceof Error
+          ? verifyError.message
+          : "Unable to verify the code. Request a new one and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const setField =
+    (field: keyof typeof form) =>
+    (event: { target: { value: string } }) => {
+      setForm((current) => ({ ...current, [field]: event.target.value }));
+    };
+
+  const inputStyle = {
+    borderColor: "#E9DED0",
+    color: "#26221E",
+    fontFamily: "var(--font-sans)",
+  };
+  const buttonStyle = {
+    backgroundColor: "#26221E",
+    color: "#F7F1E8",
+    fontFamily: "var(--font-sans)",
+  };
 
   return (
     <div
@@ -19,184 +179,192 @@ export default function Auth({ navigate, variant }: AuthProps) {
       style={{ backgroundColor: "#F7F1E8" }}
     >
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <button onClick={() => navigate("home")}>
-            <img src={rimeoraLogo} alt="RIMEORA" className="h-16 w-auto object-contain mx-auto mb-4" />
+        <div className="mb-8 text-center">
+          <button type="button" onClick={() => navigate("home")}>
+            <img
+              src={rimeoraLogo}
+              alt="RIMEORA"
+              className="mx-auto mb-4 h-16 w-auto object-contain"
+            />
           </button>
-          {variant === "login" && (
-            <>
-              <p className="text-xs tracking-[0.3em] mb-2" style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}>WELCOME BACK</p>
-              <h1 className="text-3xl" style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}>Sign In</h1>
-            </>
-          )}
-          {variant === "register" && (
-            <>
-              <p className="text-xs tracking-[0.3em] mb-2" style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}>JOIN RIMEORA</p>
-              <h1 className="text-3xl" style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}>Create Account</h1>
-            </>
-          )}
-          {variant === "forgot-password" && (
-            <>
-              <p className="text-xs tracking-[0.3em] mb-2" style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}>ACCOUNT RECOVERY</p>
-              <h1 className="text-3xl" style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}>Reset Password</h1>
-            </>
-          )}
+          <p
+            className="mb-2 text-xs tracking-[0.3em]"
+            style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}
+          >
+            {variant === "register" ? "WELCOME TO RIMEORA" : "WELCOME BACK"}
+          </p>
+          <h1
+            className="text-3xl"
+            style={{ fontFamily: "var(--font-serif)", color: "#26221E" }}
+          >
+            {variant === "register"
+              ? "Create Account"
+              : variant === "forgot-password"
+                ? "Passwordless Sign In"
+                : "Sign In"}
+          </h1>
         </div>
 
-        <div className="border p-8" style={{ borderColor: "#E9DED0" }}>
-          {variant === "login" && (
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[10px] tracking-[0.15em] mb-1.5 opacity-60"
-                  style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>EMAIL ADDRESS</label>
-                <input type="email" value={form.email} onChange={set("email")}
-                  className="w-full px-4 py-3 border bg-white text-sm focus:outline-none"
-                  style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }} />
-              </div>
-              <div>
-                <label className="block text-[10px] tracking-[0.15em] mb-1.5 opacity-60"
-                  style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>PASSWORD</label>
-                <input type="password" value={form.password} onChange={set("password")}
-                  className="w-full px-4 py-3 border bg-white text-sm focus:outline-none"
-                  style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }} />
-              </div>
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <div
-                    className="w-4 h-4 border flex items-center justify-center cursor-pointer"
-                    style={{ borderColor: "#E9DED0", backgroundColor: remember ? "#26221E" : "transparent" }}
-                    onClick={() => setRemember(!remember)}
-                  >
-                    {remember && <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="#F7F1E8" strokeWidth="1.5" strokeLinecap="round" /></svg>}
-                  </div>
-                  <span className="text-xs opacity-60" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>Remember me</span>
+        {variant === "forgot-password" ? (
+          <div className="space-y-5 text-center">
+            <p className="text-sm leading-relaxed" style={{ color: "#6B6258" }}>
+              RIMEORA accounts use a one-time phone code instead of a password.
+              Choose sign in to request a new code.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("login")}
+              className="w-full py-4 text-xs font-semibold tracking-[0.25em]"
+              style={buttonStyle}
+            >
+              BACK TO SIGN IN
+            </button>
+          </div>
+        ) : (
+          <>
+            {variant === "register" && (
+              <>
+                <label
+                  className="mb-1.5 block text-[10px] tracking-[0.15em] opacity-60"
+                  style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+                >
+                  FULL NAME
                 </label>
-                <button onClick={() => navigate("forgot-password")} className="text-xs hover:opacity-60"
-                  style={{ color: "#B59663", fontFamily: "var(--font-sans)" }}>
-                  Forgot Password?
-                </button>
-              </div>
-              <button
-  onClick={() => {
-  const savedUser = localStorage.getItem("rimeora_user");
+                <input
+                  type="text"
+                  autoComplete="name"
+                  value={form.name}
+                  onChange={setField("name")}
+                  className="mb-4 w-full border bg-white px-4 py-3 text-sm focus:outline-none"
+                  style={inputStyle}
+                />
+                <label
+                  className="mb-1.5 block text-[10px] tracking-[0.15em] opacity-60"
+                  style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+                >
+                  EMAIL ADDRESS
+                </label>
+                <input
+                  type="email"
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={setField("email")}
+                  className="mb-4 w-full border bg-white px-4 py-3 text-sm focus:outline-none"
+                  style={inputStyle}
+                />
+              </>
+            )}
 
-  if (!savedUser) {
-    alert("No account found. Please create an account first.");
-    return;
-  }
-  const user = JSON.parse(savedUser);
+            <label
+              className="mb-1.5 block text-[10px] tracking-[0.15em] opacity-60"
+              style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+            >
+              PHONE NUMBER
+            </label>
+            <input
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              value={form.phone}
+              onChange={(event) =>
+                setForm((current) => ({
+                  ...current,
+                  phone: event.target.value.replace(/\D/g, "").slice(0, 10),
+                }))
+              }
+              maxLength={10}
+              className="mb-4 w-full border bg-white px-4 py-3 text-sm focus:outline-none"
+              style={inputStyle}
+            />
 
-  if (form.email.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
-    alert("Incorrect email address.");
-    return;
-  }
+            {otpSent && (
+              <>
+                <label
+                  className="mb-1.5 block text-[10px] tracking-[0.15em] opacity-60"
+                  style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+                >
+                  6-DIGIT CODE
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={otp}
+                  onChange={(event) =>
+                    setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  maxLength={6}
+                  className="mb-4 w-full border bg-white px-4 py-3 text-sm focus:outline-none"
+                  style={inputStyle}
+                />
+              </>
+            )}
 
-  if (form.password !== user.password) {
-    alert("Incorrect password.");
-    return;
-  }
-
-  navigate("account");
-}}
-                className="w-full py-4 text-xs tracking-[0.25em] font-semibold mt-2 hover:opacity-80"
-                style={{ backgroundColor: "#26221E", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}>
-                LOGIN
-              </button>
-            </div>
-          )}
-
-          {variant === "register" && (
-            <div className="space-y-4">
-              {[
-                { field: "name", label: "FULL NAME", type: "text" },
-                { field: "email", label: "EMAIL ADDRESS", type: "email" },
-                { field: "phone", label: "PHONE NUMBER", type: "tel" },
-                { field: "password", label: "PASSWORD", type: "password" },
-                { field: "confirm", label: "CONFIRM PASSWORD", type: "password" },
-              ].map(({ field, label, type }) => (
-                <div key={field}>
-                  <label className="block text-[10px] tracking-[0.15em] mb-1.5 opacity-60"
-                    style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>{label}</label>
-                  <input type={type} value={form[field as keyof typeof form]} onChange={set(field)}
-                    className="w-full px-4 py-3 border bg-white text-sm focus:outline-none"
-                    style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }} />
-                </div>
-              ))}
-              <button onClick={() => {
-  if (!form.name || !form.email || !form.phone || !form.password || !form.confirm) {
-    alert("Please fill all fields.");
-    return;
-  }
-
-  if (form.password !== form.confirm) {
-    alert("Passwords do not match.");
-    return;
-  }
-
-  const newUser = {
-    name: form.name,
-    email: form.email,
-    phone: form.phone,
-    password: form.password,
-    memberSince: new Date().toLocaleDateString("en-IN"),
-  };
-
-  localStorage.setItem("rimeora_user", JSON.stringify(newUser));
-
-  alert("Account created successfully!");
-  navigate("account");
-}}
-                className="w-full py-4 text-xs tracking-[0.25em] font-semibold mt-2 hover:opacity-80"
-                style={{ backgroundColor: "#26221E", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}>
-                CREATE ACCOUNT
-              </button>
-            </div>
-          )}
-
-          {variant === "forgot-password" && (
-            <div className="space-y-4">
-              <p className="text-sm opacity-60 mb-4 leading-relaxed"
-                style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-                Enter your email address and we'll send you a link to reset your password.
+            {error && (
+              <p className="mb-3 text-sm text-red-700" role="alert">
+                {error}
               </p>
-              <div>
-                <label className="block text-[10px] tracking-[0.15em] mb-1.5 opacity-60"
-                  style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>EMAIL ADDRESS</label>
-                <input type="email" value={form.email} onChange={set("email")}
-                  className="w-full px-4 py-3 border bg-white text-sm focus:outline-none"
-                  style={{ borderColor: "#E9DED0", color: "#26221E", fontFamily: "var(--font-sans)" }} />
-              </div>
-              <button
-                className="w-full py-4 text-xs tracking-[0.25em] font-semibold hover:opacity-80"
-                style={{ backgroundColor: "#26221E", color: "#F7F1E8", fontFamily: "var(--font-sans)" }}>
-                SEND RESET LINK
-              </button>
-              <button onClick={() => navigate("login")} className="w-full text-xs opacity-50 hover:opacity-70 mt-1"
-                style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-                ← Back to Login
-              </button>
-            </div>
-          )}
-        </div>
+            )}
+            {notice && (
+              <p className="mb-3 text-sm text-green-800" role="status">
+                {notice}
+              </p>
+            )}
 
-        {/* Toggle */}
-        {variant === "login" && (
-          <p className="text-center mt-5 text-xs opacity-60" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-            Don't have an account?{" "}
-            <button onClick={() => navigate("register")} className="font-semibold underline underline-offset-2 opacity-100"
-              style={{ color: "#B59663" }}>
-              CREATE ACCOUNT
-            </button>
-          </p>
-        )}
-        {variant === "register" && (
-          <p className="text-center mt-5 text-xs opacity-60" style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}>
-            Already have an account?{" "}
-            <button onClick={() => navigate("login")} className="font-semibold underline underline-offset-2 opacity-100"
-              style={{ color: "#B59663" }}>
-              SIGN IN
-            </button>
-          </p>
+            {!otpSent ? (
+              <button
+                type="button"
+                onClick={sendOtp}
+                disabled={loading || !/^\d{10}$/.test(form.phone.trim())}
+                className="w-full py-4 text-xs font-semibold tracking-[0.25em] disabled:opacity-50"
+                style={buttonStyle}
+              >
+                {loading ? "SENDING CODE..." : "SEND SIGN-IN CODE"}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={verifyOtp}
+                  disabled={loading || otp.length !== 6}
+                  className="w-full py-4 text-xs font-semibold tracking-[0.25em] disabled:opacity-50"
+                  style={buttonStyle}
+                >
+                  {loading ? "VERIFYING..." : "VERIFY CODE"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpSent(false);
+                    setOtp("");
+                    setNotice("");
+                    setError("");
+                  }}
+                  className="mt-4 w-full text-xs underline underline-offset-2"
+                  style={{ color: "#6B6258" }}
+                >
+                  Change number or request another code
+                </button>
+              </>
+            )}
+
+            <p
+              className="mt-5 text-center text-xs opacity-60"
+              style={{ color: "#26221E", fontFamily: "var(--font-sans)" }}
+            >
+              {variant === "register" ? "Already have an account?" : "New to RIMEORA?"}{" "}
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(variant === "register" ? "login" : "register")
+                }
+                className="font-semibold underline underline-offset-2"
+                style={{ color: "#B59663" }}
+              >
+                {variant === "register" ? "SIGN IN" : "CREATE ACCOUNT"}
+              </button>
+            </p>
+          </>
         )}
       </div>
     </div>

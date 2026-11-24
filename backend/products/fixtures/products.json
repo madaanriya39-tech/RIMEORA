@@ -1,0 +1,210 @@
+[
+{
+  "model": "products.product",
+  "pk": 1,
+  "fields": {
+    "name": "White Snake Watch",
+    "price": "799.00",
+    "original_price": "999.00",
+    "image": "products/white-snake-watch.png",
+    "category": "WATCHES",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": true,
+    "stock": 4,
+    "description": ""
+  }
+},
+{
+  "model": "products.product",
+  "pk": 2,
+  "fields": {
+    "name": "Green Snake Watch",
+    "price": "799.00",
+    "original_price": "1500.00",
+    "image": "products/green-snake-watch.png",
+    "category": "WATCHES",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": true,
+    "stock": 5,
+    "description": "Elegant anti-tarnish green snake watch."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 3,
+  "fields": {
+    "name": "Pink Tulip Handchain Bracelet",
+    "price": "329.00",
+    "original_price": "500.00",
+    "image": "products/pink-tulip_handchain-bracelet.png",
+    "category": "BRACELETS",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": false,
+    "stock": 4,
+    "description": ""
+  }
+},
+{
+  "model": "products.product",
+  "pk": 4,
+  "fields": {
+    "name": "Textured Gold Hand Cuff",
+    "price": "299.00",
+    "original_price": "400.00",
+    "image": "products/textured-gold-hand-cuff.png",
+    "category": "BRACELETS",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": false,
+    "stock": 4,
+    "description": "Elegant textured gold hand cuff with an anti-tarnish finish."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 5,
+  "fields": {
+    "name": "Heart Pendant Necklace",
+    "price": "249.00",
+    "original_price": "499.00",
+    "image": "products/heart-pendant-necklace.png",
+    "category": "NECKLACES",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": true,
+    "stock": 10,
+    "description": "Elegant heart pendant necklace with an anti-tarnish finish."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 6,
+  "fields": {
+    "name": "Baguette Tennis Bracelet",
+    "price": "249.00",
+    "original_price": "699.00",
+    "image": "products/baguette-tennis-bracelet.png",
+    "category": "BRACELETS",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": true,
+    "stock": 4,
+    "description": "Elegant baguette tennis bracelet with an anti-tarnish finish."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 7,
+  "fields": {
+    "name": "Classic Tennis Bracelet",
+    "price": "299.00",
+    "original_price": "499.00",
+    "image": "products/classic-tennis-bracelet.png",
+    "category": "BRACELETS",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": true,
+    "stock": 6,
+    "description": "Elegant classic tennis bracelet with an anti-tarnish finish."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 8,
+  "fields": {
+    "name": "Gold Flower Handcuff Bracelet",
+    "price": "299.00",
+    "original_price": "500.00",
+    "image": "products/gold-flower-handcuff-bracelet.png",
+    "category": "BRACELETS",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": false,
+    "stock": 4,
+    "description": "Elegant gold flower handcuff bracelet with an anti-tarnish finish."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 9,
+  "fields": {
+    "name": "Purple Tulip Handchain Bracelet",
+    "price": "329.00",
+    "original_price": "500.00",
+    "image": "products/purple-tulip-handchain-bracelet.png",
+    "category": "BRACELETS",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": false,
+    "stock": 2,
+    "description": "Elegant purple tulip handchain bracelet with an anti-tarnish finish."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 10,
+  "fields": {
+    "name": "White Tulip Handchain Bracelet",
+    "price": "329.00",
+    "original_price": "500.00",
+    "image": "products/white-tulip-handchain-bracelet.png",
+    "category": "BRACELETS",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": false,
+    "stock": 1,
+    "description": "Elegant white tulip handchain bracelet with an anti-tarnish finish."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 11,
+  "fields": {
+    "name": "Red Tulip Handchain Bracelet",
+    "price": "329.00",
+    "original_price": "500.00",
+    "image": "products/red-tulip-handchain-bracelet.png",
+    "category": "BRACELETS",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": false,
+    "stock": 2,
+    "description": "Elegant red tulip handchain bracelet with an anti-tarnish finish."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 12,
+  "fields": {
+    "name": "Yellow Tulip Handchain Bracelet",
+    "price": "329.00",
+    "original_price": "500.00",
+    "image": "products/yellow-tulip-handchain-bracelet.png",
+    "category": "BRACELETS",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": false,
+    "stock": 2,
+    "description": "Elegant yellow tulip handchain bracelet with an anti-tarnish finish."
+  }
+},
+{
+  "model": "products.product",
+  "pk": 13,
+  "fields": {
+    "name": "Snake Chain Green Necklace",
+    "price": "349.00",
+    "original_price": "599.00",
+    "image": "products/green-snake-chain-necklace.png",
+    "category": "NECKLACES",
+    "badge": "ANTI-TARNISH",
+    "is_new": true,
+    "is_best": false,
+    "stock": 6,
+    "description": "Elegant green snake chain necklace with an anti-tarnish finish."
+  }
+}
+]

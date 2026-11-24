@@ -4,8 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite",
+    "dev:admin": "vite --mode admin --host 127.0.0.1 --port 8444",
     "build": "vite build",
+    "build:admin": "vite build --mode admin",
     "preview": "vite preview",
     "format": "oxfmt"
   },
