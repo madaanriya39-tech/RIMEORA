@@ -65,8 +65,21 @@ const PAGE_PATHS: Record<Exclude<Page, "product">, string> = {
   search: "/search",
 };
 
-const getPageFromLocation = (): Page | null => {
+const getRoutePathname = (): string => {
   const pathname = window.location.pathname;
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+  if (!basePath) return pathname;
+  if (pathname === basePath) return "/";
+  return pathname.startsWith(`${basePath}/`)
+    ? pathname.slice(basePath.length)
+    : pathname;
+};
+
+const withBasePath = (path: string): string =>
+  `${import.meta.env.BASE_URL}${path.replace(/^\/+/, "")}`;
+
+const getPageFromLocation = (): Page | null => {
+  const pathname = getRoutePathname();
 
   if (pathname.startsWith("/product/")) {
     return "product";
@@ -86,7 +99,7 @@ const getInitialPage = (): Page => {
 const [page, setPage] = useState<Page>(getInitialPage);
 
 const [selectedProductId, setSelectedProductId] = useState<number | null>(() => {
-  const productMatch = window.location.pathname.match(/^\/product\/(\d+)$/);
+  const productMatch = getRoutePathname().match(/^\/product\/(\d+)$/);
   const savedId = Number(
     productMatch?.[1] ?? sessionStorage.getItem("rimeora_product_id")
   );
@@ -217,13 +230,17 @@ const navigate = (p: string) => {
     setPage("product");
     sessionStorage.setItem("rimeora_product_id", String(id));
     sessionStorage.setItem("rimeora_page", "product");
-    window.history.pushState({}, "", `/product/${id}`);
+    window.history.pushState({}, "", withBasePath(`/product/${id}`));
   } else {
     const nextPage = p as Page;
 
     setPage(nextPage);
     sessionStorage.setItem("rimeora_page", nextPage);
-    window.history.pushState({}, "", PAGE_PATHS[nextPage as keyof typeof PAGE_PATHS] ?? "/");
+    window.history.pushState(
+      {},
+      "",
+      withBasePath(PAGE_PATHS[nextPage as keyof typeof PAGE_PATHS] ?? "/"),
+    );
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -236,7 +253,7 @@ useEffect(() => {
       setPage(locationPage);
       sessionStorage.setItem("rimeora_page", locationPage);
       if (locationPage === "product") {
-        const productMatch = window.location.pathname.match(/^\/product\/(\d+)$/);
+        const productMatch = getRoutePathname().match(/^\/product\/(\d+)$/);
         const productId = Number(productMatch?.[1]);
         if (Number.isFinite(productId) && productId > 0) {
           setSelectedProductId(productId);

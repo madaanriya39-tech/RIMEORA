@@ -32,9 +32,9 @@ services:
       - key: DJANGO_ALLOWED_HOSTS
         value: rimeora-api.onrender.com,api.rimeora.com
       - key: CORS_ALLOWED_ORIGINS
-        value: https://rimeora-storefront.onrender.com,https://rimeora-admin.onrender.com,https://rimeora.com,https://www.rimeora.com,https://admin.rimeora.com
+        value: https://rimeora-storefront.onrender.com,https://rimeora-admin.onrender.com,https://madaanriya39-tech.github.io,https://rimeora.com,https://www.rimeora.com,https://admin.rimeora.com
       - key: CSRF_TRUSTED_ORIGINS
-        value: https://rimeora-storefront.onrender.com,https://rimeora-admin.onrender.com,https://rimeora.com,https://www.rimeora.com,https://admin.rimeora.com
+        value: https://rimeora-storefront.onrender.com,https://rimeora-admin.onrender.com,https://madaanriya39-tech.github.io,https://rimeora.com,https://www.rimeora.com,https://admin.rimeora.com
       - key: MEDIA_ROOT
         value: /var/data/media
       - key: TEXTBEE_API_KEY
