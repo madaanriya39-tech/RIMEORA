@@ -135,7 +135,7 @@ def send_otp(request):
         else:
             record = OTPVerification(phone=phone, send_window_started_at=now)
 
-        otp = f"{secrets.randbelow(1_000_000):06d}"
+        otp = str(secrets.randbelow(900_000) + 100_000)
         record.otp_hash = make_password(otp)
         record.expires_at = now + OTP_LIFETIME
         record.attempts = 0
