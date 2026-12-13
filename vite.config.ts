@@ -9,10 +9,13 @@ import siteConfiguration from './.figma/make/site.json'
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  const githubPagesBasePath = process.env.VITE_BASE_PATH?.replace(/\/+$/, '')
 
   return {
     base: process.env.GITHUB_PAGES === 'true'
-      ? '/RIMEORA/'
+      ? githubPagesBasePath
+        ? `${githubPagesBasePath}/`
+        : '/'
       : process.env.FIGMA_PUBLIC_URL
         ? `${process.env.FIGMA_PUBLIC_URL}/`
         : '/',

@@ -31,6 +31,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - name: Configure Pages
+        id: pages
         uses: actions/configure-pages@v5
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -38,6 +39,7 @@ jobs:
         run: pnpm run build
         env:
           GITHUB_PAGES: "true"
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           VITE_API_URL: ${{ vars.VITE_API_URL || 'https://rimeora-api.onrender.com' }}
       - name: Add SPA fallback
         run: cp dist/index.html dist/404.html
