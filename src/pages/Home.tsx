@@ -3,6 +3,7 @@ import { getProducts } from "@/api";
 import { mediaUrl } from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
 import faceImage from "../imports/face.jpeg";
+import { getPublicProducts } from "./public/products";
 type Page = string;
 
 interface HomeProps {
@@ -16,6 +17,7 @@ interface HomeProps {
 
 export default function Home({ navigate, addToCart, toggleWishlist, wishlistIds }: HomeProps) {
   const [products, setProducts] = useState<any[]>([]);
+  const [catalogPreview, setCatalogPreview] = useState(false);
 
   useEffect(() => {
     getProducts()
@@ -38,6 +40,8 @@ export default function Home({ navigate, addToCart, toggleWishlist, wishlistIds 
       })
       .catch((error) => {
         console.error("Failed to load products:", error);
+        setProducts(getPublicProducts());
+        setCatalogPreview(true);
       });
   }, []);
 
@@ -45,6 +49,15 @@ export default function Home({ navigate, addToCart, toggleWishlist, wishlistIds 
 
   return (
     <div>
+      {catalogPreview && (
+        <p
+          role="status"
+          className="px-4 py-3 text-center text-xs"
+          style={{ backgroundColor: "#F7F1E8", color: "#26221E" }}
+        >
+          Product preview only. Shopping will be available when the store API is online.
+        </p>
+      )}
       {/* Hero */}
       <section className="relative min-h-[85vh] flex items-center overflow-hidden">
         <div
@@ -317,6 +330,7 @@ export default function Home({ navigate, addToCart, toggleWishlist, wishlistIds 
               toggleWishlist={toggleWishlist}
               isWishlisted={wishlistIds.includes(p.id)}
               onNavigate={() => navigate(`product-${p.id}`)}
+              previewOnly={catalogPreview}
             />
           ))}
         </div>
@@ -455,6 +469,7 @@ export default function Home({ navigate, addToCart, toggleWishlist, wishlistIds 
   toggleWishlist={toggleWishlist}
   isWishlisted={wishlistIds.includes(p.id)}
   onNavigate={() => navigate(`product-${p.id}`)}
+  previewOnly={catalogPreview}
 />
             ))}
           </div>

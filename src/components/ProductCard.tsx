@@ -27,6 +27,7 @@ interface ProductCardProps {
   onNavigate?: () => void;
   toggleWishlist?: (product: Product) => Promise<boolean>;
   isWishlisted?: boolean;
+  previewOnly?: boolean;
 }
 
 export default function ProductCard({
@@ -42,6 +43,7 @@ onAddToCart,
 onNavigate,
  toggleWishlist,
  isWishlisted = false,
+ previewOnly = false,
 }: ProductCardProps) {
 const handleWishlist = async (e: React.MouseEvent) => {
   e.stopPropagation();
@@ -90,7 +92,10 @@ const handleWishlist = async (e: React.MouseEvent) => {
 
 
   return (
-    <div className="group cursor-pointer" onClick={onNavigate}>
+    <div
+      className={previewOnly ? "group" : "group cursor-pointer"}
+      onClick={previewOnly ? undefined : onNavigate}
+    >
       {/* Image */}
       <div
         className="relative overflow-hidden mb-3"
@@ -149,7 +154,7 @@ const handleWishlist = async (e: React.MouseEvent) => {
         </div>
 
         {/* Wishlist */}
-        <button
+        {!previewOnly && <button
           className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
           onClick={(event) => void handleWishlist(event)}
           aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
@@ -162,10 +167,10 @@ const handleWishlist = async (e: React.MouseEvent) => {
               strokeWidth="1.5"
             />
           </svg>
-        </button>
+        </button>}
 
         {/* Add to bag */}
-        <button
+        {!previewOnly && <button
           className="absolute bottom-0 left-0 right-0 py-3 text-xs tracking-[0.2em] font-semibold translate-y-full group-hover:translate-y-0 transition-transform duration-300"
           style={{
             backgroundColor: "#26221E",
@@ -176,7 +181,19 @@ const handleWishlist = async (e: React.MouseEvent) => {
 disabled={stock <= 0}
         >
           {stock <= 0 ? "OUT OF STOCK" : added ? "✓ ADDED" : "ADD TO BAG"}
-        </button>
+        </button>}
+        {previewOnly && (
+          <p
+            className="absolute bottom-0 left-0 right-0 py-3 text-center text-[10px] tracking-[0.2em] font-semibold"
+            style={{
+              backgroundColor: "#26221E",
+              color: "#F7F1E8",
+              fontFamily: "var(--font-sans)",
+            }}
+          >
+            PREVIEW ONLY
+          </p>
+        )}
       </div>
 
       {/* Info */}
@@ -214,7 +231,7 @@ disabled={stock <= 0}
             </span>
           )}
         </div>
-{stock <= 0 && (
+{!previewOnly && stock <= 0 && (
   <p
     className="text-[10px] tracking-wider mt-1 font-semibold"
     style={{

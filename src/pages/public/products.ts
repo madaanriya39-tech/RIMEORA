@@ -1,3 +1,5 @@
+import { publicAssetUrl } from "@/lib/api";
+
 export const products = [
   {
     id: 1,
@@ -127,3 +129,49 @@ image: "/products/baguette-tennis-bracelet.png",
   badge: "NEW",
   category: "NECKLACES",
 },]
+
+export interface PublicProduct {
+  id: number;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  original_price?: number;
+  image: string;
+  category: string;
+  cat: string;
+  badge: string;
+  isNew: boolean;
+  isBest: boolean;
+  stock: number;
+  description: string;
+}
+
+export function getPublicProducts(): PublicProduct[] {
+  return products.map((product) => {
+    const category = "category" in product
+      ? product.category
+      : "cat" in product
+        ? product.cat
+        : "";
+    const normalizedCategory = category ?? "";
+    const badge = ("badge" in product ? product.badge : "") ?? "";
+
+    return {
+      id: product.id,
+      name: product.name,
+      price: Number(product.price),
+      originalPrice:
+        "originalPrice" in product ? Number(product.originalPrice) : undefined,
+      original_price:
+        "originalPrice" in product ? Number(product.originalPrice) : undefined,
+      image: publicAssetUrl(product.image),
+      category: normalizedCategory,
+      cat: normalizedCategory.toLowerCase(),
+      badge,
+      isNew: ("isNew" in product && Boolean(product.isNew)) || badge === "NEW",
+      isBest: "isBest" in product && Boolean(product.isBest),
+      stock: 0,
+      description: "description" in product ? String(product.description) : "",
+    };
+  });
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ProductCard from "@/components/ProductCard";
 import { apiUrl, mediaUrl } from "@/lib/api";
+import { getPublicProducts } from "./public/products";
 
 type Page = string;
 
@@ -58,6 +59,7 @@ export default function Shop({
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [catalogPreview, setCatalogPreview] = useState(false);
 
   const [sort, setSort] = useState("featured");
   const [activeCategory, setActiveCategory] = useState("all");
@@ -149,7 +151,8 @@ setProducts(formattedProducts);
 
     } catch (err) {
       console.error("Product API Error:", err);
-      setError("Unable to load products.");
+      setProducts(getPublicProducts());
+      setCatalogPreview(true);
     } finally {
       setLoading(false);
     }
@@ -244,6 +247,15 @@ const { title, sub } = headingMap[variant];
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10">
+        {catalogPreview && (
+          <p
+            role="status"
+            className="mb-8 py-3 text-center text-xs"
+            style={{ backgroundColor: "#F7F1E8", color: "#26221E" }}
+          >
+            Product preview only. Shopping will be available when the store API is online.
+          </p>
+        )}
         {/* LOADING */}
         {loading && (
           <div className="text-center py-20">
@@ -375,6 +387,7 @@ const { title, sub } = headingMap[variant];
   toggleWishlist={toggleWishlist}
   isWishlisted={wishlistIds.includes(product.id)}
   onNavigate={() => navigate(`product-${product.id}`)}
+  previewOnly={catalogPreview}
 />
                 ))}
               </div>

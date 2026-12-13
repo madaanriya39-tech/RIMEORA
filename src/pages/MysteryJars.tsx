@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import ProductCard, { type Product } from "@/components/ProductCard";
-import { apiUrl, mediaUrl } from "@/lib/api";
+import { apiUrl, mediaUrl, publicAssetUrl } from "@/lib/api";
 
 type Page = string;
 
@@ -31,6 +31,7 @@ export default function MysteryJars({
   const [jars, setJars] = useState<MysteryJar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [catalogPreview, setCatalogPreview] = useState(false);
 
   useEffect(() => {
     const fetchMysteryJars = async () => {
@@ -67,7 +68,12 @@ export default function MysteryJars({
         );
       } catch (fetchError) {
         console.error("Mystery Jar products could not be loaded:", fetchError);
-        setError("We couldn't load the Mystery Jars. Please try again later.");
+        setJars([
+          { id: -1, name: "Mini Mystery Jar", price: 499, image: publicAssetUrl("/products/mystery-jar.png"), isNew: false, stock: 0 },
+          { id: -2, name: "Classic Mystery Jar", price: 999, image: publicAssetUrl("/products/mystery-jar.png"), isNew: false, stock: 0 },
+          { id: -3, name: "Luxe Mystery Jar", price: 1799, image: publicAssetUrl("/products/mystery-jar.png"), isNew: false, stock: 0 },
+        ]);
+        setCatalogPreview(true);
       } finally {
         setLoading(false);
       }
@@ -159,6 +165,16 @@ export default function MysteryJars({
             {error}
           </p>
         ) : jars.length ? (
+          <>
+            {catalogPreview && (
+              <p
+                role="status"
+                className="mb-8 py-3 text-center text-xs"
+                style={{ backgroundColor: "#F7F1E8", color: "#26221E" }}
+              >
+                Preview only. Shopping will be available when the store API is online.
+              </p>
+            )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
             {jars.map((jar) => (
               <ProductCard
@@ -168,9 +184,11 @@ export default function MysteryJars({
                 onNavigate={() => navigate(`product-${jar.id}`)}
                 toggleWishlist={toggleWishlist}
                 isWishlisted={wishlistIds.includes(jar.id)}
+                previewOnly={catalogPreview}
               />
             ))}
           </div>
+          </>
         ) : (
           <p className="text-center text-sm opacity-60">
             No Mystery Jars are available right now.
